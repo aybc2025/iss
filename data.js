@@ -562,6 +562,7 @@ export const TOUR = [
 ];
 
 export const SOURCES = [
+  ['NASA: 3D model of the station interior', 'https://science.nasa.gov/3d-resources/international-space-station-iss-e-internal'],
   ['NASA: Space station facts and figures', 'https://www.nasa.gov/international-space-station/space-station-facts-and-figures/'],
   ['NASA: Visiting vehicles', 'https://www.nasa.gov/international-space-station/space-station-visiting-vehicles/'],
   ['NASA: Space station blog', 'https://www.nasa.gov/blogs/spacestation/'],

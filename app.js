@@ -1,6 +1,7 @@
 import { AGENCY, MODULES, GROUPS, SYSTEMS, TIMELINE, CREW, TOUR, SOURCES } from './data.js';
 import { PLACES, placeById } from './places.js';
 import { getElements, where, passes, bestPasses } from './live.js';
+import { createInsideUi, firstStop, isStop, stopFor } from './inside-ui.js';
 
 const $ = id => document.getElementById(id), body = document.body, html = document.documentElement;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
@@ -18,7 +19,7 @@ const T = {
   heroText: ['Drag to turn it, scroll to move closer, and click any part to find out what it does.', 'גררו כדי לסובב, גללו כדי להתקרב, ולחצו על כל חלק כדי לגלות מה הוא עושה.'],
   heroTouch: ['Drag to turn it, pinch to move closer, and tap any part to find out what it does.', 'גררו כדי לסובב, צבטו כדי להתקרב, והקישו על כל חלק כדי לגלות מה הוא עושה.'],
   tour: ['Take the tour', 'לסיור מודרך'], allParts: ['See all parts', 'לכל החלקים'],
-  parts: ['Parts', 'חלקים'], systems: ['Systems', 'מערכות'], history: ['Assembly', 'בנייה'], crew: ['Crew', 'צוות'], data: ['Data', 'נתונים'], orbit: ['Tracker', 'מעקב'],
+  parts: ['Parts', 'חלקים'], systems: ['Systems', 'מערכות'], history: ['Assembly', 'בנייה'], crew: ['Crew', 'צוות'], data: ['Data', 'נתונים'], orbit: ['Tracker', 'מעקב'], inside: ['Inside', 'בפנים'], goInside: ['Go inside', 'כניסה לתחנה'], seeInside: ['Look inside', 'מבט מבפנים'],
   partsT: ['Every part', 'כל החלקים'], systemsT: ['How it works', 'איך זה עובד'], historyT: ['How it was built', 'איך זה נבנה'], crewT: ['Who is on board', 'מי בתחנה'], dataT: ['The station in numbers', 'התחנה במספרים'], orbitT: ['Where it is now', 'איפה היא עכשיו'],
   close: ['Close', 'סגירה'], bigger: ['Change panel height', 'שינוי גובה החלונית'], prev: ['Previous part', 'החלק הקודם'], next: ['Next part', 'החלק הבא'],
   explode: ['Pull apart', 'פירוק'], labels: ['Labels', 'תוויות'], reset: ['Reset view', 'איפוס תצוגה'], hide: ['Hide controls', 'הסתרת הפקדים'], show: ['Show controls', 'הצגת הפקדים'], view: ['View options', 'אפשרויות תצוגה'],
@@ -38,7 +39,7 @@ const T = {
   future: ['What comes next', 'מה הלאה'],
   future1: ['The partners plan to use the station through 2030. A proposal to continue until 2032 has been discussed but is not law.', 'השותפות מתכננות להפעיל את התחנה עד סוף 2030. הוצע להמשיך עד 2032, אבל ההצעה עדיין לא חוק.'],
   future2: ['Then a tug built by SpaceX is due to steer it down in a controlled way. Most of it will burn up, and the rest should fall in a remote part of the ocean, away from shipping and people.', 'לאחר מכן גוררת שבונה ספייס אקס אמורה להוריד אותה באופן מבוקר. רובה תישרף, והשאר אמור ליפול באזור מרוחק באוקיינוס, הרחק מספינות ומאנשים.'],
-  sources: ['Sources and credits', 'מקורות וקרדיטים'], credits: ['Station model: NASA IGOAL, optimised for the web. Two of the roll-out arrays and the visiting spacecraft were added to match December 2026, and the spacecraft are simplified. Earth: NASA Visible Earth. Published figures for mass and size vary slightly between sources.', 'דגם התחנה: NASA IGOAL, בהתאמה לרשת. שניים מהמערכים הנפרשים והחלליות העוגנות נוספו כדי להתאים לדצמבר 2026, והחלליות מפושטות. כדור הארץ: NASA Visible Earth. נתוני מסה וגודל שונים מעט בין מקורות.'],
+  sources: ['Sources and credits', 'מקורות וקרדיטים'], credits: ['Station model: NASA IGOAL, optimised for the web. Two of the roll-out arrays and the visiting spacecraft were added to match December 2026, and the spacecraft are simplified. Rooms inside: rendered from NASA\'s interior model of 2024, so equipment may have moved since. Unity\'s wall coverings are missing from it and were filled in with plain panels. Earth: NASA Visible Earth. Published figures for mass and size vary slightly between sources.', 'דגם התחנה: NASA IGOAL, בהתאמה לרשת. שניים מהמערכים הנפרשים והחלליות העוגנות נוספו כדי להתאים לדצמבר 2026, והחלליות מפושטות. החדרים מבפנים: הדמיה לפי הדגם הפנימי של נאס״א מ־2024, ולכן ייתכן שחלק מהציוד זז מאז. ציפוי הקירות של יוניטי חסר בדגם והושלם בלוחות פשוטים. כדור הארץ: NASA Visible Earth. נתוני מסה וגודל שונים מעט בין מקורות.'],
   detail: ['Picture detail', 'רמת הפירוט'], hd: ['Full', 'מלאה'], lite: ['Light', 'קלה'], detailNote: ['Changing this reloads the model.', 'שינוי יטען את הדגם מחדש.'],
   lat: ['Latitude', 'קו רוחב'], lon: ['Longitude', 'קו אורך'], alt: ['Altitude', 'גובה'], speed: ['Speed', 'מהירות'], sunlit: ['In sunlight', 'באור השמש'], shadow: ['In Earth\'s shadow', 'בצל כדור הארץ'], kmh: ['km/h', 'קמ״ש'], stateL: ['Now', 'כעת'], round: ['One orbit', 'הקפה אחת'], minutes: ['min', 'דק׳'],
   time: ['Speed of time', 'מהירות הזמן'], real: ['Live', 'חי'], from: ['Look from', 'מבט מ'], vFront: ['Ahead', 'מלפנים'], vSide: ['The side', 'הצד'], vTop: ['Above', 'למעלה'], vBelow: ['Below', 'למטה'],
@@ -70,18 +71,19 @@ const I = {
   parts: ico('<rect x="3" y="8" width="11" height="8" rx="2"/><path d="M14 10h3l4-2v8l-4-2h-3M8.5 8V4M8.5 20v-4"/>'), systems: ico('<path d="M13 2 5 13h6l-1 9 8-12h-6z"/>'), history: ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),
   crew: ico('<circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.4 3.6-7 8-7s7.400 2.600 8 7"/>'), data: ico('<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>'), orbit: ico('<circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10.500" ry="4" transform="rotate(-28 12 12)"/>'),
   close: ico('<path d="m6 6 12 12M18 6 6 18"/>'), left: `<span class="flip">${ico('<path d="m15 5-7 7 7 7"/>')}</span>`, right: `<span class="flip">${ico('<path d="m9 5 7 7-7 7"/>')}</span>`, up: ico('<path d="m5 15 7-7 7 7"/>'),
+  inside: ico('<rect x="4" y="3" width="16" height="18" rx="4"/><rect x="8" y="7" width="8" height="10" rx="2"/>'), map: ico('<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>'),
   view: ico('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'), play: ico('<path d="M8 5v14l11-7z" fill="currentColor"/>'), pause: ico('<path d="M8 5v14M16 5v14"/>'),
 };
 const SECTIONS = ['parts', 'systems', 'history', 'crew', 'data', 'orbit'], ORDER = GROUPS.flatMap(g => g.ids);
 
-let S = null, view = { sec: null, mod: null, sys: null }, year = 9999, playing = false, labelsOn = !small.matches, exploded = 0, light = 'orbit', pitch = false, tour = -1, tall = false, lastSec = 'parts', idle = true;
+let S = null, view = { sec: null, mod: null, sys: null }, year = 9999, playing = false, labelsOn = !small.matches, exploded = 0, light = 'orbit', pitch = false, tour = -1, tall = false, lastSec = 'parts', idle = true, inside = null, rooms = null, indoors = false;
 
 // ---------- Text that never moves ----------
 function chrome() {
   html.lang = lang ? 'he' : 'en'; html.dir = lang ? 'rtl' : 'ltr';
   $('brand').textContent = t(T.brand); $('lang').textContent = t(T.other); $('lang').lang = lang ? 'en' : 'he'; $('lang').setAttribute('aria-label', t(T.otherLabel));
-  $('nav').innerHTML = SECTIONS.map(s => `<a href="#${s}" data-s="${s}">${I[s]}${t(T[s])}</a>`).join('');
-  $('heroTitle').textContent = t(T.brand); $('heroText').textContent = t(matchMedia('(pointer: coarse)').matches ? T.heroTouch : T.heroText); $('startTour').textContent = t(T.tour); $('openParts').textContent = t(T.allParts); $('showUi').textContent = t(T.show);
+  $('nav').innerHTML = [...SECTIONS, 'inside'].map(s => `<a href="#${s}" data-s="${s}">${I[s]}${t(T[s])}</a>`).join('');
+  $('heroTitle').textContent = t(T.brand); $('heroText').textContent = t(matchMedia('(pointer: coarse)').matches ? T.heroTouch : T.heroText); $('startTour').textContent = t(T.tour); $('openParts').textContent = t(T.allParts); $('goInside').textContent = t(T.goInside); $('showUi').textContent = t(T.show);
   $('view').setAttribute('aria-label', t(T.brand));
   const wasOpen = $('controls').classList.contains('show');
   $('controls').innerHTML = `<button id="viewToggle" type="button" aria-label="${t(T.view)}" aria-expanded="${wasOpen}">${I.view}</button>
@@ -92,7 +94,7 @@ function chrome() {
   for (const [id, b] of labelEls) { b.textContent = t(MODULES[id].n); sizes.delete(id); }
   markNav();
 }
-const markNav = () => document.querySelectorAll('#nav a').forEach(a => a.setAttribute('aria-current', String(a.dataset.s === (view.mod ? lastSec : view.sec))));
+const markNav = () => document.querySelectorAll('#nav a').forEach(a => a.setAttribute('aria-current', String(a.dataset.s === (indoors ? 'inside' : view.mod ? lastSec : view.sec))));
 
 // ---------- Panel ----------
 const row = (k, v) => (v ? `<dt>${t(k)}</dt><dd><bdi>${v}</bdi></dd>` : '');
@@ -107,7 +109,7 @@ const PANELS = {
   mod() {
     const m = MODULES[view.mod], d = m.dim || [], many = ['outer', 'elc', 'esp', 's1p1', 'saw', 'irosa', 'batteries', 'radiators'].includes(view.mod);
     return `<h2>${t(m.n)}</h2><p class="role">${t(m.role)}</p><p class="lead">${t(m.lead)}</p>
-      <div class="row acts"><button class="plain" type="button" id="alone" aria-pressed="${S.state.isolate}">${t(S.state.isolate ? T.back : T.alone)}</button><button class="plain" type="button" id="frame">${t(T.frame)}</button></div>
+      <div class="row acts"><button class="plain" type="button" id="alone" aria-pressed="${S.state.isolate}">${t(S.state.isolate ? T.back : T.alone)}</button><button class="plain" type="button" id="frame">${t(T.frame)}</button>${stopFor(view.mod) ? `<button class="plain" type="button" data-go="inside-${stopFor(view.mod)}">${t(T.seeInside)}</button>` : ''}</div>
       ${m.body.map(p => `<p>${t(p)}</p>`).join('')}
       <dl class="spec">${row(T.owner, t(AGENCY[m.ag]))}${m.docked ? row(T.docked, date(m.docked)) + row(T.at, t(MODULES[m.port].n)) : row(many ? T.firstLaunched : T.launched, date(m.launch)) + row(T.on, vehicle(m.veh))}
       ${d[0] ? row(T.length, `${num(d[0], 2)} ${t(T.m)}`) : ''}${d[1] ? row(d[0] > 16 ? T.widthW : T.width, `${num(d[1], 2)} ${t(T.m)}`) : ''}${m.mass ? row(T.mass, `${num(m.mass)} ${t(T.kg)}`) : ''}${m.vol ? row(T.volume, `${num(m.vol, 1)} ${t(T.m3)}`) : ''}
@@ -173,6 +175,7 @@ function layout() {
 const go = hash => { if (location.hash.slice(1) === hash) route(); else location.hash = hash; };
 function route() {
   if (!S) return; const h = location.hash.slice(1), prev = view; if (tour >= 0) endTour(false);
+  if (h === 'inside' || h.startsWith('inside-') && isStop(h.slice(7))) { goIndoors(h.slice(7) || firstStop); return; } if (indoors) goOutdoors();
   if (h === 'orbit') enterTracker(); else leaveTracker();
   if (h === 'tour') { startTour(); return; }
   if (MODULES[h]) {
@@ -186,6 +189,17 @@ function route() {
   } else { view = { sec: null, mod: null, sys: null }; stopHistory(true); S.select(null); S.group(null); render(); }
   if (sectionLeft('data')) setPitch(false);
 }
+// ---------- Inside the station ----------
+async function goIndoors(id) {
+  if (!indoors) { indoors = true; leaveIdle(); stopHistory(true); setPitch(false); view = { sec: null, mod: null, sys: null }; S.select(null); S.group(null); S.hover(null); body.classList.remove('bare'); $('showUi').hidden = true; body.classList.add('indoors'); S.controls.enabled = false; render(); }
+  if (!inside) {
+    const { createInside } = await import('./inside.js'); if (!indoors || inside) return;
+    inside = createInside(S, $('view'), { reduced, onMove: id => rooms.moved(id) }); rooms = createInsideUi({ root: $('inside'), inside, t, modules: MODULES, icons: I, small, go });
+    small.addEventListener('change', () => { if (indoors) rooms.paint(); });
+  }
+  rooms.enter(id);
+}
+function goOutdoors() { indoors = false; rooms?.leave(); body.classList.remove('indoors'); S.controls.enabled = true; S.resize(); markNav(); }
 const sectionLeft = s => view.sec !== s && pitch;
 const focusSet = id => (id === 'saw' || id === 'irosa' || id === 'batteries' || id === 'outer' ? [id] : [id]);
 const built = id => { const m = MODULES[id]; return decimal(m.docked || m.launch) <= year; };
@@ -294,12 +308,12 @@ function drawMap(now) {
 function setLight(k) { light = k; S.setLight(k); document.querySelectorAll('[data-light]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.light === k))); }
 function neighbour(d) { const list = lastSec === 'crew' ? GROUPS[4].ids : lastSec === 'systems' ? ORDER : ORDER; go(list[(list.indexOf(view.mod) + d + list.length) % list.length]); }
 const CLICK = {
-  startTour: () => go('tour'), openParts: () => go('parts'), close: () => { go('home'); }, prev: () => neighbour(-1), next: () => neighbour(1), backTo: () => go(lastSec),
+  startTour: () => go('tour'), openParts: () => go('parts'), goInside: () => go('inside'), close: () => { go('home'); }, prev: () => neighbour(-1), next: () => neighbour(1), backTo: () => go(lastSec),
   grow: () => { tall = !tall; $('panel').classList.toggle('tall', tall); }, frame: () => { tall = false; $('panel').classList.remove('tall'); S.focus([view.mod]); }, alone: () => { S.isolate(!S.state.isolate); render(true); }, pitch: () => setPitch(!pitch),
   labelsBtn: b => { labelsOn = !labelsOn; camKey = ''; b.setAttribute('aria-pressed', String(labelsOn)); }, reset: resetAll, hide: () => { body.classList.add('bare'); $('controls').classList.remove('show'); if (body.classList.contains('open')) go('home'); $('showUi').hidden = false; $('showUi').focus({ preventScroll: true }); leaveIdle(); }, showUi: b => { b.hidden = true; body.classList.remove('bare'); },
   viewToggle: b => b.setAttribute('aria-expanded', String($('controls').classList.toggle('show'))), play: () => { playing = !playing; if (playing && year > 2026.9) { shown = -1; grabbed = false; setYear(1998.88); } paintYear(); },
   tNext: () => { if (tour === TOUR.length - 1) endTour(); else { tour++; step(); } }, tPrev: () => { tour--; step(); }, tEnd: () => endTour(),
-  lang: () => { lang = 1 - lang; store.set('iss-lang', lang ? 'he' : 'en'); chrome(); render(true); if (tour >= 0) step(); },
+  lang: () => { lang = 1 - lang; store.set('iss-lang', lang ? 'he' : 'en'); chrome(); render(true); if (tour >= 0) step(); if (indoors) rooms?.paint(); },
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('button'), a = e.target.closest('#nav a, #brand'); if (!S) return;
@@ -317,17 +331,18 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => { if (e.target.id === 'place') { placeId = e.target.value; store.set('iss-place', placeId); openPass = null; passCache = null; mapAt = 0; refreshPasses(); } });
 document.addEventListener('keydown', e => {
   if (!S || e.target.matches?.('input, select')) return;
-  if (e.key === 'Escape') { if (body.classList.contains('bare')) CLICK.showUi($('showUi')); else if (tour >= 0) endTour(); else go('home'); }
+  if (e.key === 'Escape') { if (body.classList.contains('bare')) CLICK.showUi($('showUi')); else if (indoors) rooms?.escape(); else if (tour >= 0) endTour(); else go('home'); }
+  if (indoors) { const z = { '+': .9, '=': .9, '-': 1.1 }[e.key], a = { ArrowLeft: [.14, 0], ArrowRight: [-.14, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key]; if (inside?.active && (z || a)) { e.preventDefault(); if (z) inside.zoom(z); else inside.turn(...a); } return; }
   if (e.target === $('view')) { const z = { '+': .85, '=': .85, '-': 1.18 }[e.key], turn = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key], C = S.controls; if (z || turn) { e.preventDefault(); leaveIdle(); const v = S.camera.position.clone().sub(C.target); if (z) v.multiplyScalar(z); else { const s = Math.hypot(v.x, v.z), th = Math.atan2(v.x, v.z) + turn[0], L = v.length(), ph = Math.max(-1.45, Math.min(1.45, Math.atan2(v.y, s) + turn[1])); v.set(L * Math.cos(ph) * Math.sin(th), L * Math.sin(ph), L * Math.cos(ph) * Math.cos(th)); } S.camera.position.copy(C.target).add(v); } }
 });
 function pointer() {
   const cv = $('view'), tip = $('tip'); let down = null, at = 0; const xy = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const clear = () => { tip.classList.remove('on'); cv.classList.remove('over'); S.hover(null); };
-  cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, n: (down?.n || 0) + 1, at: performance.now(), multi: !e.isPrimary }; clear(); $('controls').classList.remove('show'); });
+  cv.addEventListener('pointerdown', e => { if (indoors) return; down = { x: e.clientX, y: e.clientY, n: (down?.n || 0) + 1, at: performance.now(), multi: !e.isPrimary }; clear(); $('controls').classList.remove('show'); });
   cv.addEventListener('pointerup', e => { if (down && !down.multi && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 7 && performance.now() - down.at < 600 && tour < 0) { const id = S.pick(...xy(e)); if (id) go(id); else if (view.mod && !small.matches) go('home'); } down = null; });
   cv.addEventListener('pointercancel', () => { down = null; });
   cv.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || down || tour >= 0) return; const now = performance.now(); if (now - at < 70) return; at = now; const [x, y] = xy(e), id = S.pick(x, y); S.hover(id && id !== view.mod ? id : null); cv.classList.toggle('over', !!id);
+    if (e.pointerType !== 'mouse' || down || tour >= 0 || indoors) return; const now = performance.now(); if (now - at < 70) return; at = now; const [x, y] = xy(e), id = S.pick(x, y); S.hover(id && id !== view.mod ? id : null); cv.classList.toggle('over', !!id);
     if (id && id !== view.mod) { tip.innerHTML = `<b>${t(MODULES[id].n)}</b><span>${t(MODULES[id].role)}</span>`; const w = tip.offsetWidth; tip.style.transform = `translate(${Math.max(8, Math.min(x + 16, cv.clientWidth - w - 8))}px,${Math.max(8, y - tip.offsetHeight - 14)}px)`; tip.classList.add('on'); } else tip.classList.remove('on');
   });
   cv.addEventListener('pointerleave', clear);
@@ -351,8 +366,9 @@ async function start() {
   pointer(); addEventListener('hashchange', route); body.classList.remove('loading'); if (location.hash.length > 1) route();
   let last = performance.now(); const loop = now => {
     const dt = Math.min(.1, Math.max(0, now - last) / 1000); last = now; if (playing) { setYear(year + dt * .95); if (year >= 2026.97) { playing = false; paintYear(); } }
+    if (inside?.active && inside.stop) { inside.frame(now, dt); rooms.frame(); if (!window.__hold) requestAnimationFrame(loop); return; }
     S.frame(now); drawLabels(now); if (view.sec === 'orbit') drawMap(now); if (!window.__hold) requestAnimationFrame(loop);
   };
-  window.__app = { S, loop }; requestAnimationFrame(n => { loop(n); $('load').classList.add('done'); });
+  window.__app = { S, loop, get inside() { return inside; } }; requestAnimationFrame(n => { loop(n); $('load').classList.add('done'); });
 }
 start();

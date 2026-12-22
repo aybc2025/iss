@@ -110,6 +110,9 @@ void main(){
   outColor = vec4(col * uExposure, 1.);
 }`;
 
+// The same Earth for drawing straight to the screen: exposure, tone curve and gamma happen here instead of in a later pass
+export const toScreen = shader => shader.replace('outColor = vec4(col * uExposure, 1.);', 'vec3 c1 = col * uExposure * .6; c1 = (c1 * (2.51 * c1 + .03)) / (c1 * (2.43 * c1 + .59) + .14); outColor = vec4(pow(clamp(c1, 0., 1.), vec3(1. / 2.2)), 1.);');
+
 export function createEarth(lite) {
   const u = {
     uEcef: { value: new THREE.Matrix3() }, uEci: { value: new THREE.Matrix3() }, uSun: { value: new THREE.Vector3(0, 1, 0) },

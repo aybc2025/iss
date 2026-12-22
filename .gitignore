@@ -8,4 +8,5 @@ serviceAccount*.json
 *service-account*.json
 *credentials*.json
 node_modules/
+__pycache__/
 .DS_Store
