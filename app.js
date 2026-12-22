@@ -1,4 +1,6 @@
 import { AGENCY, MODULES, GROUPS, SYSTEMS, TIMELINE, CREW, TOUR, SOURCES } from './data.js';
+import { PLACES, placeById } from './places.js';
+import { getElements, where, passes, bestPasses } from './live.js';
 
 const $ = id => document.getElementById(id), body = document.body, html = document.documentElement;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
@@ -16,8 +18,8 @@ const T = {
   heroText: ['Drag to turn it, scroll to move closer, and click any part to find out what it does.', 'גררו כדי לסובב, גללו כדי להתקרב, ולחצו על כל חלק כדי לגלות מה הוא עושה.'],
   heroTouch: ['Drag to turn it, pinch to move closer, and tap any part to find out what it does.', 'גררו כדי לסובב, צבטו כדי להתקרב, והקישו על כל חלק כדי לגלות מה הוא עושה.'],
   tour: ['Take the tour', 'לסיור מודרך'], allParts: ['See all parts', 'לכל החלקים'],
-  parts: ['Parts', 'חלקים'], systems: ['Systems', 'מערכות'], history: ['Assembly', 'בנייה'], crew: ['Crew', 'צוות'], data: ['Data', 'נתונים'], orbit: ['Orbit', 'מסלול'],
-  partsT: ['Every part', 'כל החלקים'], systemsT: ['How it works', 'איך זה עובד'], historyT: ['How it was built', 'איך זה נבנה'], crewT: ['Who is on board', 'מי בתחנה'], dataT: ['The station in numbers', 'התחנה במספרים'], orbitT: ['Around the Earth', 'סביב כדור הארץ'],
+  parts: ['Parts', 'חלקים'], systems: ['Systems', 'מערכות'], history: ['Assembly', 'בנייה'], crew: ['Crew', 'צוות'], data: ['Data', 'נתונים'], orbit: ['Tracker', 'מעקב'],
+  partsT: ['Every part', 'כל החלקים'], systemsT: ['How it works', 'איך זה עובד'], historyT: ['How it was built', 'איך זה נבנה'], crewT: ['Who is on board', 'מי בתחנה'], dataT: ['The station in numbers', 'התחנה במספרים'], orbitT: ['Where it is now', 'איפה היא עכשיו'],
   close: ['Close', 'סגירה'], bigger: ['Change panel height', 'שינוי גובה החלונית'], prev: ['Previous part', 'החלק הקודם'], next: ['Next part', 'החלק הבא'],
   explode: ['Pull apart', 'פירוק'], labels: ['Labels', 'תוויות'], reset: ['Reset view', 'איפוס תצוגה'], hide: ['Hide controls', 'הסתרת הפקדים'], show: ['Show controls', 'הצגת הפקדים'], view: ['View options', 'אפשרויות תצוגה'],
   lOrbit: ['Natural', 'טבעית'], lDay: ['Day', 'יום'], lSunset: ['Sunset', 'שקיעה'], lNight: ['Night', 'לילה'], lightLabel: ['Light', 'תאורה'],
@@ -39,9 +41,17 @@ const T = {
   sources: ['Sources and credits', 'מקורות וקרדיטים'], credits: ['Station model: NASA IGOAL, optimised for the web. Two of the roll-out arrays and the visiting spacecraft were added to match December 2026, and the spacecraft are simplified. Earth: NASA Visible Earth. Published figures for mass and size vary slightly between sources.', 'דגם התחנה: NASA IGOAL, בהתאמה לרשת. שניים מהמערכים הנפרשים והחלליות העוגנות נוספו כדי להתאים לדצמבר 2026, והחלליות מפושטות. כדור הארץ: NASA Visible Earth. נתוני מסה וגודל שונים מעט בין מקורות.'],
   detail: ['Picture detail', 'רמת הפירוט'], hd: ['Full', 'מלאה'], lite: ['Light', 'קלה'], detailNote: ['Changing this reloads the model.', 'שינוי יטען את הדגם מחדש.'],
   lat: ['Latitude', 'קו רוחב'], lon: ['Longitude', 'קו אורך'], alt: ['Altitude', 'גובה'], speed: ['Speed', 'מהירות'], sunlit: ['In sunlight', 'באור השמש'], shadow: ['In Earth\'s shadow', 'בצל כדור הארץ'], kmh: ['km/h', 'קמ״ש'], stateL: ['Now', 'כעת'], round: ['One orbit', 'הקפה אחת'], minutes: ['min', 'דק׳'],
-  time: ['Speed of time', 'מהירות הזמן'], real: ['Real', 'אמיתי'], from: ['Look from', 'מבט מ'], vFront: ['Ahead', 'מלפנים'], vSide: ['The side', 'הצד'], vTop: ['Above', 'למעלה'], vBelow: ['Below', 'למטה'],
+  time: ['Speed of time', 'מהירות הזמן'], real: ['Live', 'חי'], from: ['Look from', 'מבט מ'], vFront: ['Ahead', 'מלפנים'], vSide: ['The side', 'הצד'], vTop: ['Above', 'למעלה'], vBelow: ['Below', 'למטה'],
   orbitLead: ['The station circles Earth about 16 times a day, so its crew see a sunrise or sunset every 45 minutes or so.', 'התחנה מקיפה את כדור הארץ כ־16 פעמים ביממה, ולכן הצוות רואה זריחה או שקיעה בערך כל 45 דקות.'],
-  sim: ['This is a simulation of a typical orbit with today\'s real Sun, not a live position. To see the station from your home, use NASA\'s', 'זו הדמיה של הקפה טיפוסית עם מיקום השמש האמיתי של היום, ולא מיקום בזמן אמת. כדי לראות את התחנה מהבית, היעזרו בשירות של נאס״א'],
+  liveNow: ['Live position', 'מיקום בזמן אמת'], liveWait: ['Getting the live position', 'מאתר את המיקום הנוכחי'], simOn: ['Simulation, not the live position', 'הדמיה, לא המיקום בזמן אמת'],
+  liveOff: ['The live position is not available right now, so this is a simulation. Connect to the internet and try again.', 'המיקום בזמן אמת לא זמין כרגע, ולכן זו הדמיה. התחברו לאינטרנט ונסו שוב.'],
+  see: ['See it from the ground', 'לראות אותה מהקרקע'], seeText: ['It looks like a bright star that crosses the sky in a few minutes without blinking. No telescope needed.', 'היא נראית כמו כוכב בהיר שחוצה את השמיים בכמה דקות בלי להבהב. אין צורך בטלסקופ.'],
+  place: ['Your place', 'המקום שלכם'], choose: ['Choose a place', 'בחרו מקום'],
+  noPasses: ['No visible passes in the next 10 days. The station will cross only in daylight, or in Earth\'s shadow. Check again in a few days.', 'אין מעברים נראים ב־10 הימים הקרובים. התחנה תעבור רק באור יום או בצל כדור הארץ. בדקו שוב בעוד כמה ימים.'],
+  lowOnly: ['Only low passes in the next 10 days. Find a place with a clear horizon.', 'רק מעברים נמוכים ב־10 הימים הקרובים. חפשו מקום עם אופק פתוח.'], needLive: ['Passes appear once the live position is available.', 'המעברים יופיעו כשהמיקום בזמן אמת יהיה זמין.'],
+  passNote: ['The best passes of the next 10 days, in local time there. Clouds are not included. Times can shift by a minute or more, so check again on the day.', 'המעברים הטובים ביותר ב־10 הימים הקרובים, לפי השעון המקומי שם. בלי התחשבות בעננים. השעות יכולות לזוז בדקה או יותר, אז בדקו שוב באותו יום.'],
+  best: ['Best', 'הכי טוב'], great: ['Excellent', 'מצוין'], veryGood: ['Very good', 'טוב מאוד'], good: ['Good', 'טוב'], low: ['Low', 'נמוך'], sky: ['Path across the sky, looking up', 'המסלול בשמיים, במבט למעלה'],
+  appears: ['Appears', 'מופיעה'], highest: ['Highest', 'בשיא'], gone: ['Disappears', 'נעלמת'], source: ['Orbit data: CelesTrak, or wheretheiss.at when it is not available. NASA can also send you alerts:', 'נתוני המסלול: CelesTrak, או wheretheiss.at כשהוא לא זמין. נאס״א יכולה גם לשלוח התראות:'],
   end: ['End tour', 'סיום'], nextS: ['Next', 'הבא'], prevS: ['Back', 'הקודם'], finish: ['Start exploring', 'להתחיל לחקור'],
   noGl: ['This page needs 3D graphics (WebGL 2), and this browser has it turned off or does not support it. Try another browser, or turn on hardware acceleration in the browser settings.', 'הדף הזה דורש גרפיקה תלת־ממדית (WebGL 2), והיא כבויה או לא נתמכת בדפדפן הזה. נסו דפדפן אחר, או הפעילו האצת חומרה בהגדרות הדפדפן.'],
   failed: ['The model did not finish loading. Check your connection and try again.', 'טעינת הדגם לא הושלמה. בדקו את החיבור ונסו שוב.'], retry: ['Try again', 'ניסיון נוסף'],
@@ -127,11 +137,13 @@ const PANELS = {
   },
   orbit() {
     const sp = S.state.speed;
-    return `<h2>${t(T.orbitT)}</h2><canvas id="map" width="1000" height="500" role="img" aria-label="${t(T.orbitT)}"></canvas>
-      <div class="live"><div><span>${t(T.lat)}</span><b id="oLat"></b></div><div><span>${t(T.lon)}</span><b id="oLon"></b></div><div><span>${t(T.speed)}</span><b>27,600 ${t(T.kmh)}</b></div><div><span>${t(T.alt)}</span><b>417 ${t(T.km)}</b></div><div><span>${t(T.stateL)}</span><b id="oSun"></b></div><div><span>${t(T.round)}</span><b>92.9 ${t(T.minutes)}</b></div></div>
-      <h3>${t(T.time)}</h3><div class="seg">${[[0, t(T.pause)], [1, t(T.real)], [10, '×10'], [60, '×60']].map(([v, n]) => `<button class="plain" type="button" data-speed="${v}" aria-pressed="${sp === v}"><bdi>${n}</bdi></button>`).join('')}</div>
+    return `<h2>${t(T.orbitT)}</h2><p class="status ${mode}"><i></i><span id="liveText">${t(mode === 'live' ? T.liveNow : mode === 'wait' ? T.liveWait : T.simOn)}</span></p><canvas id="map" width="1000" height="500" role="img" aria-label="${t(T.orbitT)}"></canvas>
+      <div class="live"><div><span>${t(T.lat)}</span><b id="oLat"></b></div><div><span>${t(T.lon)}</span><b id="oLon"></b></div><div><span>${t(T.speed)}</span><b><span id="oSpeed">27,600</span> ${t(T.kmh)}</b></div><div><span>${t(T.alt)}</span><b><span id="oAlt">417</span> ${t(T.km)}</b></div><div><span>${t(T.stateL)}</span><b id="oSun"></b></div><div><span>${t(T.round)}</span><b>92.9 ${t(T.minutes)}</b></div></div>
+      ${mode === 'sim' && !elements ? `<p class="note" style="margin-top:14px">${t(T.liveOff)}</p>` : ''}
+      <h3>${t(T.see)}</h3><p>${t(T.seeText)}</p><label class="field"><span>${t(T.place)}</span><select id="place"><option value="">${t(T.choose)}</option>${PLACES.map(g => `<optgroup label="${t(g.n)}">${g.list.map(p => `<option value="${p[0]}"${p[0] === placeId ? ' selected' : ''}>${p[1 + lang]}</option>`).join('')}</optgroup>`).join('')}</select></label><div id="passes" aria-live="polite">${passList()}</div>
+      <h3>${t(T.time)}</h3><div class="seg">${[[0, t(T.pause)], [1, t(T.real)], [10, '×10'], [60, '×60']].map(([v, n]) => `<button class="plain" type="button" data-speed="${v}" aria-pressed="${v === 1 ? mode === 'live' : mode !== 'live' && sp === v}"><bdi>${n}</bdi></button>`).join('')}</div>
       <h3>${t(T.from)}${lang ? '…' : ''}</h3><div class="seg">${[['front', T.vFront], ['side', T.vSide], ['top', T.vTop], ['below', T.vBelow]].map(([v, n]) => `<button class="plain" type="button" data-from="${v}">${t(n)}</button>`).join('')}</div>
-      <p style="margin-top:28px">${t(T.orbitLead)}</p><p class="note">${t(T.sim)} <a href="https://spotthestation.nasa.gov/" target="_blank" rel="noopener">Spot the Station</a>.</p>`;
+      <p style="margin-top:28px">${t(T.orbitLead)}</p><p class="note">${t(T.source)} <a href="https://spotthestation.nasa.gov/" target="_blank" rel="noopener">Spot the Station</a>.</p>`;
   },
 };
 function partList(q) {
@@ -161,6 +173,7 @@ function layout() {
 const go = hash => { if (location.hash.slice(1) === hash) route(); else location.hash = hash; };
 function route() {
   if (!S) return; const h = location.hash.slice(1), prev = view; if (tour >= 0) endTour(false);
+  if (h === 'orbit') enterTracker(); else leaveTracker();
   if (h === 'tour') { startTour(); return; }
   if (MODULES[h]) {
     if (prev.sec) lastSec = prev.sec; else if (!prev.mod) lastSec = 'parts';
@@ -226,6 +239,40 @@ function drawLabels(now) {
   }
 }
 
+// ---------- Live position and passes ----------
+let mode = 'sim', elements = null, before = null, syncAt = 0, placeId = store.get('iss-place') || '', openPass = null, passCache = null;
+const WINDS = [['north', 'צפון'], ['northeast', 'צפון־מזרח'], ['east', 'מזרח'], ['southeast', 'דרום־מזרח'], ['south', 'דרום'], ['southwest', 'דרום־מערב'], ['west', 'מערב'], ['northwest', 'צפון־מערב']], wind = az => t(WINDS[Math.round(az / 45) % 8]);
+function enterTracker() { if (before) return; before = { orbit: S.orbit.save(), speed: S.state.speed }; goLive(); }
+function leaveTracker() { if (!before) return; S.orbit.restore(before.orbit); S.state.speed = before.speed; before = null; mode = 'sim'; }
+async function goLive() {
+  mode = 'wait'; const got = await getElements(); if (!before || mode !== 'wait') { elements = got || elements; if (view.sec === 'orbit') render(true); return; }
+  elements = got; mode = got ? 'live' : 'sim'; if (got) { S.state.speed = 1; syncLive(); } if (view.sec === 'orbit') render(true);
+}
+function syncLive() { syncAt = performance.now(); const w = where(elements.rec, Date.now()); if (w) S.orbit.sync(Date.now(), w.geocentric, w.lon, w.north); }
+function paintLive(now) {
+  if (mode !== 'live') return; if (now - syncAt > 15000) syncLive(); const w = where(elements.rec, Date.now()); if (!w) return;
+  $('oSpeed').textContent = num(w.kmh); $('oAlt').textContent = num(w.alt); $('liveText').textContent = `${t(T.liveNow)}, ${new Intl.DateTimeFormat(lang ? 'he-IL' : 'en-GB', { timeStyle: 'medium' }).format(new Date())}`;
+}
+function placePasses() {
+  const p = placeById(placeId); if (!p || !elements) return null; const key = `${placeId} ${elements.epoch} ${Math.floor(Date.now() / 6e5)}`;
+  if (passCache?.key !== key) { const now = Date.now(); passCache = { key, p, ...bestPasses(passes(elements.rec, p, now, 10)) }; if (!passCache.list.some(x => x.start.ms === openPass)) openPass = passCache.best?.start.ms ?? null; }
+  return passCache;
+}
+function skyArt(p) {   // a sky chart as it looks when lying on your back: north up, east on the left
+  const pt = q => { const r = (90 - q.el) / 90 * 88, a = q.az * Math.PI / 180; return [(125 - r * Math.sin(a)).toFixed(1), (125 - r * Math.cos(a)).toFixed(1)]; }, L = [['N', 'צ׳'], ['E', 'מז׳'], ['S', 'ד׳'], ['W', 'מע׳']].map(t), [x, y] = pt(p.end), [a, b] = pt(p.start);
+  return `<svg viewBox="0 0 250 250" role="img" aria-label="${t(T.sky)}" direction="ltr"><circle cx="125" cy="125" r="88" fill="#10151b"/><g fill="none" stroke="#47515a"><circle cx="125" cy="125" r="58.7"/><circle cx="125" cy="125" r="29.3"/></g><path d="M${p.path.map(q => pt(q).join(' ')).join('L')}" fill="none" stroke="#ff7a4d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${a}" cy="${b}" r="4" fill="#ff7a4d"/><circle cx="${x}" cy="${y}" r="6" fill="#fff"/><g fill="#15181a" font-size="20" text-anchor="middle"><text x="125" y="28">${L[0]}</text><text x="18" y="132">${L[1]}</text><text x="125" y="236">${L[2]}</text><text x="232" y="132">${L[3]}</text></g></svg>`;
+}
+function passList() {
+  if (!placeById(placeId)) return ''; if (!elements) return `<p class="note">${t(mode === 'wait' ? T.liveWait : T.needLive)}</p>`;
+  const c = placePasses(), f = (ms, o) => new Intl.DateTimeFormat(lang ? 'he-IL' : 'en-GB', { timeZone: c.p.tz, ...o }).format(ms), hm = ms => f(ms, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  if (!c.list.length) return `<p>${t(T.noPasses)}</p>`;
+  const line = (k, q) => `<div><dt>${t(k)}</dt><dd><bdi>${hm(q.ms)}</bdi>, ${wind(q.az)}, <bdi>${Math.round(q.el)}°</bdi></dd></div>`;
+  return `${c.good ? '' : `<p>${t(T.lowOnly)}</p>`}<ul class="passes">${c.list.map(p => {
+    const el = p.top.el, open = p.start.ms === openPass, grade = c.good && p === c.best ? T.best : el >= 60 ? T.great : el >= 40 ? T.veryGood : el >= 25 ? T.good : T.low;
+    return `<li><button type="button" data-pass="${p.start.ms}" aria-expanded="${open}"><b>${f(p.start.ms, { weekday: 'short', day: 'numeric', month: 'short' })}</b><b class="at">${hm(p.start.ms)}</b><span>${Math.max(1, Math.round(p.minutes))} ${t(T.minutes)}</span><em class="${grade === T.best ? 'top' : ''}">${t(grade)}</em></button>${open ? `<div class="sky">${skyArt(p)}<dl>${line(T.appears, p.start)}${line(T.highest, p.top)}${line(T.gone, p.end)}</dl></div>` : ''}</li>`; }).join('')}</ul><p class="note">${t(T.passNote)}</p>`;
+}
+function refreshPasses() { if ($('passes')) $('passes').innerHTML = passList(); }
+
 // ---------- Ground track ----------
 let mapImg = null, mapAt = 0;
 function loadMap() { mapAt = 0; if (!mapImg) { mapImg = new Image(); mapImg.src = 'earth-day-4k.jpg'; mapImg.onload = () => { mapAt = 0; }; } }
@@ -238,8 +285,9 @@ function drawMap(now) {
   n.putImageData(im, 0, 0); g.drawImage(night, 0, 0, W, H);
   const pt = q => { const [a, b] = o.sub(q); return [(b + 180) / 360 * W, (90 - a) / 180 * H]; };
   for (const [a, b, col, w] of [[-5574, 0, 'rgba(255,255,255,.55)', 2], [0, 5574, '#ff5a2b', 4]]) { g.beginPath(); g.strokeStyle = col; g.lineWidth = w; let px = null; for (let q = a; q <= b; q += 40) { const [x, y] = pt(o.t + q); if (px === null || Math.abs(x - px) > 400) g.moveTo(x, y); else g.lineTo(x, y); px = x; } g.stroke(); }
+  const home = placeById(placeId); if (home) { const X = (home.lon + 180) / 360 * W, Y = (90 - home.lat) / 180 * H; g.fillStyle = '#15181a'; g.fillRect(X - 9, Y - 9, 18, 18); g.fillStyle = '#fff'; g.fillRect(X - 6, Y - 6, 12, 12); }
   const [x, y] = pt(o.t); g.beginPath(); g.arc(x, y, 11, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#c8360f'; g.stroke();
-  const [la, lo] = o.sub(o.t); $('oLat').textContent = `${Math.abs(la).toFixed(1)}° ${la >= 0 ? t(['N', 'צפון']) : t(['S', 'דרום'])}`; $('oLon').textContent = `${Math.abs(lo).toFixed(1)}° ${lo >= 0 ? t(['E', 'מזרח']) : t(['W', 'מערב'])}`; $('oSun').textContent = t(o.light > .3 ? T.sunlit : T.shadow);
+  const [la, lo] = o.sub(o.t); $('oLat').textContent = `${Math.abs(la).toFixed(1)}° ${la >= 0 ? t(['N', 'צפון']) : t(['S', 'דרום'])}`; $('oLon').textContent = `${Math.abs(lo).toFixed(1)}° ${lo >= 0 ? t(['E', 'מזרח']) : t(['W', 'מערב'])}`; $('oSun').textContent = t(o.light > .3 ? T.sunlit : T.shadow); paintLive(now);
 }
 
 // ---------- Input ----------
@@ -257,7 +305,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'), a = e.target.closest('#nav a, #brand'); if (!S) return;
   if (a) { const h = a.getAttribute('href').slice(1); if (a.dataset.s && body.classList.contains('open') && view.sec === h) { e.preventDefault(); go('home'); } return; } if (!b) return;
   if (CLICK[b.id]) CLICK[b.id](b); else if (b.dataset.go) go(b.dataset.go); else if (b.dataset.sys) go(view.sys === b.dataset.sys ? 'systems' : 'system-' + b.dataset.sys); else if (b.dataset.light) setLight(b.dataset.light);
-  else if (b.dataset.speed) { S.state.speed = +b.dataset.speed; render(true); } else if (b.dataset.from) S.flyTo(...topView({ front: [-1, .12, -.02], side: [.03, .1, -1], top: [-.04, 1, -.02], below: [-.05, -1, -.02] }[b.dataset.from]));
+  else if (b.dataset.speed) { if (b.dataset.speed === '1') { goLive(); render(true); } else { mode = 'sim'; S.state.speed = +b.dataset.speed; render(true); } }
+  else if (b.dataset.pass) { openPass = +b.dataset.pass === openPass ? null : +b.dataset.pass; refreshPasses(); $('passes').querySelector(`[data-pass="${b.dataset.pass}"]`)?.focus({ preventScroll: true }); } else if (b.dataset.from) S.flyTo(...topView({ front: [-1, .12, -.02], side: [.03, .1, -1], top: [-.04, 1, -.02], below: [-.05, -1, -.02] }[b.dataset.from]));
   else if (b.dataset.q) { if ((b.dataset.q === 'lite') !== S.lite) { store.set('iss-detail', b.dataset.q); location.reload(); } }
   else if (b.dataset.ev) { const [d, id] = TIMELINE[+b.dataset.ev]; playing = false; grabbed = true; setYear(decimal(d) + .003); S.focus([id], null, 2.4); }
 });
@@ -265,8 +314,9 @@ document.addEventListener('input', e => {
   const r = e.target; if (r.id === 'explode') { exploded = +r.value; r.style.setProperty('--p', exploded * 100 + '%'); S.state.explodeTo = exploded; leaveIdle(); if (!view.mod && !view.sys) S.home(500); }
   else if (r.id === 'yearR') { playing = false; setYear(+r.value); } else if (r.id === 'q') $('list').innerHTML = partList(r.value);
 });
+document.addEventListener('change', e => { if (e.target.id === 'place') { placeId = e.target.value; store.set('iss-place', placeId); openPass = null; passCache = null; mapAt = 0; refreshPasses(); } });
 document.addEventListener('keydown', e => {
-  if (!S || e.target.matches?.('input')) return;
+  if (!S || e.target.matches?.('input, select')) return;
   if (e.key === 'Escape') { if (body.classList.contains('bare')) CLICK.showUi($('showUi')); else if (tour >= 0) endTour(); else go('home'); }
   if (e.target === $('view')) { const z = { '+': .85, '=': .85, '-': 1.18 }[e.key], turn = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key], C = S.controls; if (z || turn) { e.preventDefault(); leaveIdle(); const v = S.camera.position.clone().sub(C.target); if (z) v.multiplyScalar(z); else { const s = Math.hypot(v.x, v.z), th = Math.atan2(v.x, v.z) + turn[0], L = v.length(), ph = Math.max(-1.45, Math.min(1.45, Math.atan2(v.y, s) + turn[1])); v.set(L * Math.cos(ph) * Math.sin(th), L * Math.sin(ph), L * Math.cos(ph) * Math.cos(th)); } S.camera.position.copy(C.target).add(v); } }
 });
