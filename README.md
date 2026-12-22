@@ -1,6 +1,6 @@
 # International Space Station
 
-An interactive 3D model of the International Space Station, in Hebrew and English. Click any module, solar array, robot or docked spacecraft to read about it, replay the assembly from 1998 to 2026, look around inside its rooms, see where the station is right now, and find the best passes over your city.
+An interactive 3D model of the International Space Station, in Hebrew and English. Click any module, solar array, robot or docked spacecraft to read about it, search for anything by name or by what it does, replay the assembly from 1998 to 2026, look around inside its rooms, see where the station is right now, and find the best passes over your city.
 
 It is a static site with no build step and no accounts. It installs as an app and works offline after the first full load.
 
@@ -20,6 +20,7 @@ Then open http://localhost:8765/.
 | `app.js`, `style.css` | Interface |
 | `scene.js`, `earth.js`, `vehicles.js` | 3D scene, Earth and orbit, docked spacecraft |
 | `live.js`, `places.js` | Live position, pass predictions and the list of places |
+| `search.js` | Search over parts, rooms, systems, assembly, crew and places, with the extra words each part answers to (`ALSO`) |
 | `inside.js`, `inside-ui.js`, `inside-data.js`, `inside-photos.js` | The tour inside: 360° viewer, its interface, its stops and texts, and the photos of the Russian rooms |
 | `inside/` | One folder of pictures for each stop, `photos/`, and `rooms.bin`, the simple 3D shape used while moving |
 | `station-hd.json`, `station-lite.json` | The station model as glTF, full and light versions |

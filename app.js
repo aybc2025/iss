@@ -2,6 +2,7 @@ import { AGENCY, MODULES, GROUPS, SYSTEMS, TIMELINE, CREW, TOUR, SOURCES } from 
 import { PLACES, placeById } from './places.js';
 import { getElements, where, passes, bestPasses } from './live.js';
 import { createInsideUi, firstStop, isStop, stopFor } from './inside-ui.js';
+import { createSearch, searchParts } from './search.js';
 
 const $ = id => document.getElementById(id), body = document.body, html = document.documentElement;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
@@ -29,6 +30,7 @@ const T = {
   m: ['m', 'מ׳'], kg: ['kg', 'ק״ג'], m3: ['m³', 'מ״ק'], km: ['km', 'ק״מ'],
   toScale: ['To scale, beside a person 1.75 m tall', 'בקנה מידה, לצד אדם בגובה 1.75 מ׳'],
   search: ['Search parts', 'חיפוש חלקים'], none: ['No part matches that name.', 'לא נמצא חלק בשם הזה.'],
+  find: ['Search', 'חיפוש'], searchT: ['Search results', 'תוצאות החיפוש'],
   sysLead: ['Choose a system to light up the parts that do the work.', 'בחרו מערכת כדי להאיר את החלקים שמפעילים אותה.'],
   play: ['Play', 'הפעלה'], pause: ['Pause', 'עצירה'], yearLabel: ['Year', 'שנה'],
   crewLead: ['Expedition 75 has seven people from three space agencies. It began on 26 July 2026.', 'במשלחת 75 שבעה אנשים משלוש סוכנויות חלל. היא התחילה ב־26 ביולי 2026.'], commander: ['Commander', 'מפקד/ת'], crewDay: ['A day on board', 'יום בתחנה'],
@@ -72,16 +74,29 @@ const I = {
   crew: ico('<circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.4 3.6-7 8-7s7.400 2.600 8 7"/>'), data: ico('<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>'), orbit: ico('<circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10.500" ry="4" transform="rotate(-28 12 12)"/>'),
   close: ico('<path d="m6 6 12 12M18 6 6 18"/>'), left: `<span class="flip">${ico('<path d="m15 5-7 7 7 7"/>')}</span>`, right: `<span class="flip">${ico('<path d="m9 5 7 7-7 7"/>')}</span>`, up: ico('<path d="m5 15 7-7 7 7"/>'),
   inside: ico('<rect x="4" y="3" width="16" height="18" rx="4"/><rect x="8" y="7" width="8" height="10" rx="2"/>'), map: ico('<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>'),
+  search: ico('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>'),
   view: ico('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'), play: ico('<path d="M8 5v14l11-7z" fill="currentColor"/>'), pause: ico('<path d="M8 5v14M16 5v14"/>'),
 };
 const SECTIONS = ['parts', 'systems', 'history', 'crew', 'data', 'orbit'], ORDER = GROUPS.flatMap(g => g.ids);
 
 let S = null, view = { sec: null, mod: null, sys: null }, year = 9999, playing = false, labelsOn = !small.matches, exploded = 0, light = 'orbit', pitch = false, tour = -1, tall = false, lastSec = 'parts', idle = true, inside = null, rooms = null, indoors = false;
 
+// ---------- Search ----------
+const finder = createSearch({ t, icons: I, date, onOpen: openFound, onLight: (group, mod) => { if (S && view.sec === 'search') { S.group(group); S.hover(mod); } } });
+// Straight away rather than on the next hashchange, so a phone still counts it as part of the tap and shows its keyboard
+const goNow = hash => { if (location.hash.slice(1) !== hash) history.pushState(null, '', '#' + hash); route(); };
+function openSearch() { if (body.classList.contains('bare')) CLICK.showUi($('showUi')); if (view.sec !== 'search') goNow('search'); finder.focus(); }
+function openFound(it) {
+  if (!it) { go('home'); $('find').focus({ preventScroll: true }); return; }
+  if (it.place) choosePlace(it.place); goNow(it.to); const at = q => $('panel').querySelector(q)?.scrollIntoView({ block: 'center' });
+  if (it.event !== undefined) { showEvent(it.event); at(`[data-ev="${it.event}"]`); } else if (it.place) at('#place');
+}
+
 // ---------- Text that never moves ----------
 function chrome() {
   html.lang = lang ? 'he' : 'en'; html.dir = lang ? 'rtl' : 'ltr';
   $('brand').textContent = t(T.brand); $('lang').textContent = t(T.other); $('lang').lang = lang ? 'en' : 'he'; $('lang').setAttribute('aria-label', t(T.otherLabel));
+  $('find').innerHTML = `${I.search}<span>${t(T.find)}</span><kbd aria-hidden="true">/</kbd>`; $('find').setAttribute('aria-label', finder.label());
   $('nav').innerHTML = [...SECTIONS, 'inside'].map(s => `<a href="#${s}" data-s="${s}">${I[s]}${t(T[s])}</a>`).join('');
   $('heroTitle').textContent = t(T.brand); $('heroText').textContent = t(matchMedia('(pointer: coarse)').matches ? T.heroTouch : T.heroText); $('startTour').textContent = t(T.tour); $('openParts').textContent = t(T.allParts); $('goInside').textContent = t(T.goInside); $('showUi').textContent = t(T.show);
   $('view').setAttribute('aria-label', t(T.brand));
@@ -106,6 +121,7 @@ function scaleArt(m) {
   return `<div class="scale"><svg viewBox="0 0 360 ${h.toFixed(1)}" role="img" aria-label="${t(T.toScale)}" direction="ltr"><rect x="${x.toFixed(1)}" y="${(h - 1 - D * k).toFixed(1)}" width="${px(L)}" height="${px(D)}" rx="${(.18 * k).toFixed(1)}" fill="#dfe3e1" stroke="#15181a"/><circle cx="${cx}" cy="${(y + p * .09).toFixed(1)}" r="${(p * .085).toFixed(1)}" fill="#c8360f"/><rect x="${(cx - p * .12).toFixed(1)}" y="${(y + p * .2).toFixed(1)}" width="${(p * .24).toFixed(1)}" height="${(p * .8).toFixed(1)}" rx="${(p * .1).toFixed(1)}" fill="#c8360f"/></svg><p class="note">${t(T.toScale)}</p></div>`;
 }
 const PANELS = {
+  search: () => finder.body(),
   mod() {
     const m = MODULES[view.mod], d = m.dim || [], many = ['outer', 'elc', 'esp', 's1p1', 'saw', 'irosa', 'batteries', 'radiators'].includes(view.mod);
     return `<h2>${t(m.n)}</h2><p class="role">${t(m.role)}</p><p class="lead">${t(m.lead)}</p>
@@ -149,19 +165,19 @@ const PANELS = {
   },
 };
 function partList(q) {
-  q = q.trim().toLowerCase(); let out = '';
-  for (const g of GROUPS) { const ids = g.ids.filter(id => !q || [...MODULES[id].n, ...MODULES[id].role, id].join(' ').toLowerCase().includes(q)); if (ids.length) out += `<h3 class="group">${t(g.n)}</h3>${ids.map(id => item(id)).join('')}`; }
+  const hits = q.trim() ? new Set(searchParts(q)) : null; let out = '';
+  for (const g of GROUPS) { const ids = g.ids.filter(id => !hits || hits.has(id)); if (ids.length) out += `<h3 class="group">${t(g.n)}</h3>${ids.map(id => item(id)).join('')}`; }
   return out || `<p style="margin-top:20px">${t(T.none)}</p>`;
 }
 function render(keepScroll) {
   const p = $('panel'), key = view.mod ? 'mod' : view.sec, open = !!key && tour < 0; const old = p.querySelector('.p-body')?.scrollTop || 0;
   if (open) {
-    const crumb = view.mod ? `<button class="crumb" type="button" id="backTo">${I.left}${t(T[lastSec + 'T'])}</button><button class="icon" type="button" id="prev" aria-label="${t(T.prev)}">${I.left}</button><button class="icon" type="button" id="next" aria-label="${t(T.next)}">${I.right}</button>` : '<span class="crumb"></span>';
+    const crumb = view.mod ? `<button class="crumb" type="button" id="backTo">${I.left}${t(T[lastSec + 'T'])}</button><button class="icon" type="button" id="prev" aria-label="${t(T.prev)}">${I.left}</button><button class="icon" type="button" id="next" aria-label="${t(T.next)}">${I.right}</button>` : key === 'search' ? finder.head() : '<span class="crumb"></span>';
     p.innerHTML = `<div class="p-head">${crumb}<button class="icon" type="button" id="grow" aria-label="${t(T.bigger)}">${I.up}</button><button class="icon" type="button" id="close" aria-label="${t(T.close)}">${I.close}</button></div><div class="p-body">${PANELS[key]()}</div>`;
-    if (keepScroll) p.querySelector('.p-body').scrollTop = old;
+    if (key === 'search') finder.mount(p); if (keepScroll) p.querySelector('.p-body').scrollTop = old;
     if (p.hidden) { p.hidden = false; p.classList.add('closed'); p.offsetWidth; }
   }
-  p.classList.toggle('closed', !open); p.classList.toggle('tall', tall); body.classList.toggle('open', open);
+  p.classList.toggle('closed', !open); p.classList.toggle('tall', tall); p.classList.toggle('finding', key === 'search'); body.classList.toggle('open', open);
   if (key === 'history' && open) paintYear(); if (key === 'orbit' && open) loadMap();
   markNav(); layout();
 }
@@ -175,29 +191,30 @@ function layout() {
 const go = hash => { if (location.hash.slice(1) === hash) route(); else location.hash = hash; };
 function route() {
   if (!S) return; const h = location.hash.slice(1), prev = view; if (tour >= 0) endTour(false);
-  if (h === 'inside' || h.startsWith('inside-') && isStop(h.slice(7))) { goIndoors(h.slice(7) || firstStop); return; } if (indoors) goOutdoors();
+  const [room, point] = h.slice(7).split('/');
+  if (h === 'inside' || h.startsWith('inside-') && isStop(room)) { goIndoors(room || firstStop, point); return; } if (indoors) goOutdoors();
   if (h === 'orbit') enterTracker(); else leaveTracker();
   if (h === 'tour') { startTour(); return; }
   if (MODULES[h]) {
     if (prev.sec) lastSec = prev.sec; else if (!prev.mod) lastSec = 'parts';
-    view = { sec: null, mod: h, sys: null }; leaveIdle(); stopHistory(lastSec !== 'history' || !built(h)); S.group(null); S.select(h, false); render(); S.focus(focusSet(h));
-  } else if (SECTIONS.includes(h) || h.startsWith('system-')) {
+    view = { sec: null, mod: h, sys: null }; leaveIdle(); stopHistory(lastSec !== 'history' || !built(h)); S.group(null); S.hover(null); S.select(h, false); render(); S.focus(focusSet(h));
+  } else if (SECTIONS.includes(h) || h === 'search' || h.startsWith('system-')) {
     const sec = h.startsWith('system-') ? 'systems' : h, sys = sec === 'systems' ? SYSTEMS.find(s => 'system-' + s.id === h) : null, same = prev.sec === sec;
     view = { sec, mod: null, sys: sys?.id || null }; lastSec = sec; leaveIdle(); S.select(null); if (sec !== 'history') stopHistory(true); else if (year > 3000) year = 2026.97;
     S.group(sys ? [{ mods: sys.mods, color: sys.c }] : sec === 'crew' ? [{ mods: GROUPS[4].ids, color: '#ff5a2b' }] : null); render(same);
-    if (sys) S.focus(sys.mods, sys.dir, 1.05); else { zoomed = sec === 'history' ? zoomFor(year) : 1; grabbed = false; S.home(undefined, zoomed); }
-  } else { view = { sec: null, mod: null, sys: null }; stopHistory(true); S.select(null); S.group(null); render(); }
+    S.hover(null); if (sec === 'search') finder.light(); if (sys) S.focus(sys.mods, sys.dir, 1.05); else { zoomed = sec === 'history' ? zoomFor(year) : 1; grabbed = false; S.home(undefined, zoomed); }
+  } else { view = { sec: null, mod: null, sys: null }; stopHistory(true); S.select(null); S.group(null); S.hover(null); render(); }
   if (sectionLeft('data')) setPitch(false);
 }
 // ---------- Inside the station ----------
-async function goIndoors(id) {
+async function goIndoors(id, point) {
   if (!indoors) { indoors = true; leaveIdle(); stopHistory(true); setPitch(false); view = { sec: null, mod: null, sys: null }; S.select(null); S.group(null); S.hover(null); body.classList.remove('bare'); $('showUi').hidden = true; body.classList.add('indoors'); S.controls.enabled = false; render(); }
   if (!inside) {
     const { createInside } = await import('./inside.js'); if (!indoors || inside) return;
     inside = createInside(S, $('view'), { reduced, onMove: id => rooms.moved(id) }); rooms = createInsideUi({ root: $('inside'), inside, t, modules: MODULES, icons: I, small, go });
     small.addEventListener('change', () => { if (indoors) rooms.paint(); });
   }
-  rooms.enter(id);
+  rooms.enter(id, point);
 }
 function goOutdoors() { indoors = false; rooms?.leave(); body.classList.remove('indoors'); S.controls.enabled = true; S.resize(); markNav(); }
 const sectionLeft = s => view.sec !== s && pitch;
@@ -238,7 +255,7 @@ function drawLabels(now) {
   const on = labelsOn && !body.classList.contains('bare') && !S.state.isolate && !(small.matches && idle), W = $('stage').clientWidth, H = $('stage').clientHeight;
   const c = S.camera.position, key = [c.x, c.y, c.z, S.state.explode, year].map(n => n.toFixed(1)).join();
   if (on && now - visAt > 450 && key !== camKey) { visAt = now; camKey = key; vis = S.visibleIds(); visible.clear(); for (const id of MAIN) { const a = S.anchor(id, v3a); if (!a) continue; S.project(a, v3b); if (v3b.z < 1 && vis(v3b.x, v3b.y, id)) visible.add(id); } }
-  const boxes = [], hero = !idle ? null : $('hero').getBoundingClientRect(), max = small.matches ? 7 : idle ? 8 : 40, sys = view.sys ? SYSTEMS.find(s => s.id === view.sys).mods : view.sec === 'crew' ? GROUPS[4].ids : null; let n = 0;
+  const boxes = [], hero = !idle ? null : $('hero').getBoundingClientRect(), max = small.matches ? 7 : idle ? 8 : 40, sys = view.sys ? SYSTEMS.find(s => s.id === view.sys).mods : view.sec === 'crew' ? GROUPS[4].ids : view.sec === 'search' && finder.lit.length ? finder.lit : null; let n = 0;
   const pr = $('panel').getBoundingClientRect(), open = body.classList.contains('open');
   for (const id of MAIN) {
     const b = labelEls.get(id); let ok = on && visible.has(id) && n < max && id !== view.mod && (!sys || sys.includes(id)) && (S.state.year > 3000 || built(id)), x, y;
@@ -306,8 +323,11 @@ function drawMap(now) {
 
 // ---------- Input ----------
 function setLight(k) { light = k; S.setLight(k); document.querySelectorAll('[data-light]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.light === k))); }
-function neighbour(d) { const list = lastSec === 'crew' ? GROUPS[4].ids : lastSec === 'systems' ? ORDER : ORDER; go(list[(list.indexOf(view.mod) + d + list.length) % list.length]); }
+function neighbour(d) { const found = lastSec === 'search' ? finder.parts : [], list = lastSec === 'crew' ? GROUPS[4].ids : found.length > 1 && found.includes(view.mod) ? found : ORDER; go(list[(list.indexOf(view.mod) + d + list.length) % list.length]); }
+function choosePlace(id) { placeId = id; store.set('iss-place', id); openPass = null; passCache = null; mapAt = 0; }
+function showEvent(i) { const [d, id] = TIMELINE[i]; playing = false; grabbed = true; setYear(decimal(d) + .003); S.focus([id], null, 2.4); }
 const CLICK = {
+  find: openSearch,
   startTour: () => go('tour'), openParts: () => go('parts'), goInside: () => go('inside'), close: () => { go('home'); }, prev: () => neighbour(-1), next: () => neighbour(1), backTo: () => go(lastSec),
   grow: () => { tall = !tall; $('panel').classList.toggle('tall', tall); }, frame: () => { tall = false; $('panel').classList.remove('tall'); S.focus([view.mod]); }, alone: () => { S.isolate(!S.state.isolate); render(true); }, pitch: () => setPitch(!pitch),
   labelsBtn: b => { labelsOn = !labelsOn; camKey = ''; b.setAttribute('aria-pressed', String(labelsOn)); }, reset: resetAll, hide: () => { body.classList.add('bare'); $('controls').classList.remove('show'); if (body.classList.contains('open')) go('home'); $('showUi').hidden = false; $('showUi').focus({ preventScroll: true }); leaveIdle(); }, showUi: b => { b.hidden = true; body.classList.remove('bare'); },
@@ -322,15 +342,18 @@ document.addEventListener('click', e => {
   else if (b.dataset.speed) { if (b.dataset.speed === '1') { goLive(); render(true); } else { mode = 'sim'; S.state.speed = +b.dataset.speed; render(true); } }
   else if (b.dataset.pass) { openPass = +b.dataset.pass === openPass ? null : +b.dataset.pass; refreshPasses(); $('passes').querySelector(`[data-pass="${b.dataset.pass}"]`)?.focus({ preventScroll: true }); } else if (b.dataset.from) S.flyTo(...topView({ front: [-1, .12, -.02], side: [.03, .1, -1], top: [-.04, 1, -.02], below: [-.05, -1, -.02] }[b.dataset.from]));
   else if (b.dataset.q) { if ((b.dataset.q === 'lite') !== S.lite) { store.set('iss-detail', b.dataset.q); location.reload(); } }
-  else if (b.dataset.ev) { const [d, id] = TIMELINE[+b.dataset.ev]; playing = false; grabbed = true; setYear(decimal(d) + .003); S.focus([id], null, 2.4); }
+  else if (b.dataset.ev) showEvent(+b.dataset.ev);
 });
 document.addEventListener('input', e => {
   const r = e.target; if (r.id === 'explode') { exploded = +r.value; r.style.setProperty('--p', exploded * 100 + '%'); S.state.explodeTo = exploded; leaveIdle(); if (!view.mod && !view.sys) S.home(500); }
   else if (r.id === 'yearR') { playing = false; setYear(+r.value); } else if (r.id === 'q') $('list').innerHTML = partList(r.value);
 });
-document.addEventListener('change', e => { if (e.target.id === 'place') { placeId = e.target.value; store.set('iss-place', placeId); openPass = null; passCache = null; mapAt = 0; refreshPasses(); } });
+document.addEventListener('change', e => { if (e.target.id === 'place') { choosePlace(e.target.value); refreshPasses(); } });
 document.addEventListener('keydown', e => {
-  if (!S || e.target.matches?.('input, select')) return;
+  if (!S || body.classList.contains('loading')) return;
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyK') { e.preventDefault(); openSearch(); return; }
+  if (e.target.matches?.('input, select')) return;
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && (e.key === '/' || e.code === 'Slash') && !document.querySelector('dialog[open]')) { e.preventDefault(); openSearch(); return; }
   if (e.key === 'Escape') { if (body.classList.contains('bare')) CLICK.showUi($('showUi')); else if (indoors) rooms?.escape(); else if (tour >= 0) endTour(); else go('home'); }
   if (indoors) { const z = { '+': .9, '=': .9, '-': 1.1 }[e.key], a = { ArrowLeft: [.14, 0], ArrowRight: [-.14, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key]; if (inside?.active && (z || a)) { e.preventDefault(); if (z) inside.zoom(z); else inside.turn(...a); } return; }
   if (e.target === $('view')) { const z = { '+': .85, '=': .85, '-': 1.18 }[e.key], turn = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key], C = S.controls; if (z || turn) { e.preventDefault(); leaveIdle(); const v = S.camera.position.clone().sub(C.target); if (z) v.multiplyScalar(z); else { const s = Math.hypot(v.x, v.z), th = Math.atan2(v.x, v.z) + turn[0], L = v.length(), ph = Math.max(-1.45, Math.min(1.45, Math.atan2(v.y, s) + turn[1])); v.set(L * Math.cos(ph) * Math.sin(th), L * Math.sin(ph), L * Math.cos(ph) * Math.cos(th)); } S.camera.position.copy(C.target).add(v); } }
