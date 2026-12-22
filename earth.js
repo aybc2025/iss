@@ -162,6 +162,13 @@ export class Orbit {
     const el = Math.asin(this.sun.y) / D2R, dip = -Math.acos(1 / (1 + H)) / D2R; this.light = THREE.MathUtils.smoothstep(el, dip - .25, dip + 1.6);
     this.warm = 1 - THREE.MathUtils.smoothstep(el, dip, dip + 3.2); this.ground = THREE.MathUtils.smoothstep(this.sun.y, -.25, .35);
   }
+  // Follow the real station: put the orbit where it is at this moment, moving the way it is moving
+  sync(ms, lat, lon, north) {
+    this.epoch = ms; this.t = 0; const u = Math.asin(Math.max(-1, Math.min(1, Math.sin(lat * D2R) / Math.sin(INC)))); this.u0 = north ? u : Math.PI - u;
+    this.raan = lon * D2R + this.gmst(0) - Math.atan2(Math.cos(INC) * Math.sin(this.u0), Math.cos(this.u0)); this.update(0);
+  }
+  save() { const { epoch, t, u0, raan } = this; return { epoch, t, u0, raan }; }
+  restore(o) { Object.assign(this, o); this.update(0); }
   get phase() { return ((this.t / PERIOD) % 1 + 1) % 1; }
   set phase(p) { this.t = (Math.floor(this.t / PERIOD) + p) * PERIOD; this.update(0); }
 }
