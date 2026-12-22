@@ -46,7 +46,7 @@ export function createInsideUi({ root, inside, t, modules, icons, small, go }) {
   }
   const ui = {
     paint, moved(id) { point = null; folded = false; paint(); history.replaceState(null, '', '#inside-' + id); },
-    async enter(id) { point = null; failed = null; planOpen = false; root.hidden = false; try { await (inside.active ? inside.go(id, at(STOPS[id].look)) : inside.enter(id, at(STOPS[id].look))); } catch (e) { console.warn(e.message); failed = id; } paint(); },
+    async enter(id, p) { const spot = POINTS[p]?.in.includes(id) ? p : null, aim = at(spot || STOPS[id].look); point = null; failed = null; planOpen = false; root.hidden = false; try { await (inside.active ? inside.go(id, aim) : inside.enter(id, aim)); if (spot && inside.stop === id) point = spot; } catch (e) { console.warn(e.message); failed = id; } paint(); },
     leave() { photos.close(); inside.leave(); failed = null; point = null; root.hidden = true; marks.textContent = ''; list = []; },
     escape() { if (point) { point = null; paintCard(); } else go('home'); },
     frame() {
