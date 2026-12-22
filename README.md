@@ -20,8 +20,8 @@ Then open http://localhost:8765/.
 | `app.js`, `style.css` | Interface |
 | `scene.js`, `earth.js`, `vehicles.js` | 3D scene, Earth and orbit, docked spacecraft |
 | `live.js`, `places.js` | Live position, pass predictions and the list of places |
-| `inside.js`, `inside-ui.js`, `inside-data.js` | The tour inside: 360° viewer, its interface, and its stops and texts |
-| `inside/` | One folder of pictures for each stop, and `rooms.bin`, the simple 3D shape used while moving |
+| `inside.js`, `inside-ui.js`, `inside-data.js`, `inside-photos.js` | The tour inside: 360° viewer, its interface, its stops and texts, and the photos of the Russian rooms |
+| `inside/` | One folder of pictures for each stop, `photos/`, and `rooms.bin`, the simple 3D shape used while moving |
 | `station-hd.json`, `station-lite.json` | The station model as glTF, full and light versions |
 | `manifest.webmanifest`, `sw.js`, `pwa.js` | Install and offline support |
 | `icons/`, `tools/make_icons.py` | App icons and the script that draws them |
@@ -40,7 +40,7 @@ Then open http://localhost:8765/.
 
 There are 22 stops in the American, European and Japanese modules. Each one is six square pictures, rendered with Blender from NASA's interior model. Around the windows the pictures are transparent, and the app draws a moving Earth behind them.
 
-- NASA's file has no Russian modules. The hatch in Unity links to the European Space Agency's 360° photos of them, which are not free to copy.
+- NASA's file has no Russian modules. The hatch in Unity opens five NASA photos of Zarya and Zvezda, with links to the European Space Agency's 360° photos, which are not free to copy.
 - The file is also missing the pictures of Unity's walls, so those are plain panels.
 - Rooms are downloaded as they are visited and then work offline.
 - To add or move a stop, edit `STOPS` in `tools/render_inside.py` and `inside-data.js`, and render it again. After replacing pictures, raise `LARGE_VERSION` in `sw.js`.
@@ -54,7 +54,7 @@ A pass is listed when the station is at least 10 degrees above the horizon and i
 ## Credits
 
 - Station model: NASA IGOAL, from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), optimised for the web. Docked spacecraft and two roll-out arrays were added.
-- Rooms inside: rendered from [NASA's interior model](https://science.nasa.gov/3d-resources/international-space-station-iss-e-internal), revision of May 2024.
+- Rooms inside: rendered from [NASA's interior model](https://science.nasa.gov/3d-resources/international-space-station-iss-e-internal), revision of May 2024. Photos of Zarya and Zvezda: NASA.
 - Earth: NASA Visible Earth.
 - [three.js](https://threejs.org), meshoptimizer and [satellite.js](https://github.com/shashwatak/satellite-js), MIT License. IBM Plex Sans Hebrew, SIL Open Font License.
 
