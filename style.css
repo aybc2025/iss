@@ -150,6 +150,23 @@ select { appearance: none; -webkit-appearance: none; width: 100%; height: 48px; 
 #showUi { position: fixed; bottom: 20px; inset-inline-start: 20px; z-index: 6; }
 body.touring #controls, body.touring #hero, body.bare #top, body.bare #hero, body.bare #controls, body.bare #labels, body.loading #top, body.loading #hero, body.loading #controls { display: none; }
 
+/* Inside the station */
+#inside { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; } #inside button, #inside a { pointer-events: auto; }
+body.indoors #controls, body.indoors #hero, body.indoors #labels, body.indoors #tip { display: none; } body.indoors #top { z-index: 5; }
+#marks { position: absolute; inset: 0; direction: ltr; }
+#marks button { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; color: #fff; opacity: 0; visibility: hidden; transition: opacity 200ms ease, visibility 0s 200ms; will-change: transform; } #marks button.on { opacity: 1; visibility: visible; transition: opacity 200ms ease; } #marks button:active { scale: .97; }
+#marks i { position: absolute; left: 0; top: 0; border-radius: 50%; translate: -50% -50%; transition: scale 160ms var(--ease); } #marks i::before { content: ""; position: absolute; inset: -10px; border-radius: 50%; }
+#marks .move i { width: 46px; height: 46px; border: 5px solid #fff; background: rgb(12 14 16 / .28); box-shadow: 0 0 0 1.5px rgb(12 14 16 / .7), inset 0 0 0 1.5px rgb(12 14 16 / .7); }
+#marks .info i { width: 24px; height: 24px; background: var(--accent); border: 3px solid #fff; box-shadow: 0 0 0 1.5px rgb(12 14 16 / .6); } #marks .sel i { scale: 1.35; }
+#marks span { position: absolute; top: 28px; left: 0; translate: -50% 0; font-size: 14px; line-height: 1; padding: 7px 9px; background: rgb(12 14 16 / .82); border-radius: 4px; white-space: nowrap; transition: opacity 160ms ease; } #marks .info span { top: 18px; } #marks .mute:not(:focus-visible) span { opacity: 0; } #marks button:focus-visible { outline: none; } #marks button:focus-visible i { outline: 2px solid #fff; outline-offset: 4px; }
+#room { position: absolute; bottom: 28px; inset-inline-start: 28px; width: min(430px, calc(100vw - 32px)); background: var(--paper); border-radius: var(--r); padding: 18px 24px 16px; pointer-events: auto; } #room:empty { display: none; } #room .fold { display: none; position: absolute; top: 6px; inset-inline-end: 6px; width: 44px; min-height: 44px; padding: 0; place-items: center; background: none; } #room .fold svg { width: 22px; fill: none; stroke: var(--ink-2); stroke-width: 2; }
+#room .where { color: var(--accent); font-size: 15px; font-weight: 500; } #room h2 { font-weight: 400; font-size: 28px; } #room h2 + p { margin-top: 6px; font-size: 17px; } #room .hint { margin-top: 8px; font-size: 15px; color: var(--ink-2); }
+#room .row { margin-top: 16px; } #room .about, #room a:first-child { margin-inline-end: auto; } #room a { text-decoration: none; } #room .plain { padding-inline: 14px; } .plain:disabled { color: #6f787b; cursor: default; }
+#plan { position: absolute; bottom: 28px; inset-inline-end: 28px; width: 236px; display: grid; gap: 8px; } #plan [data-room=plan] { display: none; }
+#plan .sheet { background: rgb(12 14 16 / .84); border-radius: var(--r); padding: 14px 14px 10px; } #plan svg:not(button svg) { width: 100%; height: auto; overflow: visible; } #plan p { color: #fff; font-size: 15px; text-align: center; margin-top: 6px; }
+#plan a rect, #plan a circle { fill: #4a5357; stroke: #0c0e10; stroke-width: .16; transition: fill 160ms ease; } #plan .over circle { fill: #69747a; } #plan .on rect, #plan .on circle { fill: #f5f6f5; } #plan a { outline: none; } #plan a:focus-visible > :not(title) { stroke: #fff; stroke-width: .35; }
+#plan .out { fill: none; stroke: #7b868a; stroke-width: .16; stroke-dasharray: .4 .3; } #plan .me { pointer-events: none; } #plan .me path { fill: #ff5a2b; opacity: .55; } #plan .me circle { fill: #ff5a2b; stroke: #0c0e10; stroke-width: .16; }
+
 /* Loading */
 #load { position: fixed; inset: 0; background: #000; color: var(--on-space); z-index: 10; display: flex; flex-direction: column; justify-content: center; padding-inline: max(28px, 12vw); transition: opacity 700ms ease, visibility 0s 700ms; }
 html[lang=en] #load [lang=he], html[lang=he] #load [lang=en] { display: none; }
@@ -160,6 +177,7 @@ html[lang=en] #load [lang=he], html[lang=he] #load [lang=en] { display: none; }
 @media (hover: hover) and (pointer: fine) {
   .primary:hover { background: #a92c0b; } .ghost:hover { background: #2b3033; } .plain:hover, .chips button:hover { background: #d9dedb; } .plain[aria-pressed=true]:hover { background: #2b3033; }
   .passes button:hover b:first-child { text-decoration: underline; text-underline-offset: 4px; } .item:hover, .events button:hover, .icon:hover { background: var(--paper-2); } .item[aria-current=true]:hover, .events [aria-current=true]:hover { background: var(--ink); }
+  #marks button:hover i { scale: 1.12; } #marks button:hover span { opacity: 1 !important; background: var(--ink); } #plan a:hover rect, #plan a:hover circle { fill: #98a1a4; } #plan .on:hover rect, #plan .on:hover circle { fill: #fff; }
   #nav a:hover, button.ctl:hover { color: #fff; background: rgb(255 255 255 / .1); } #labels button:hover { background: var(--accent); } .p-head button.crumb:hover { color: var(--ink); }
 }
 @media (max-width: 1180px) { #nav a { padding-inline: 10px; } #nav a[aria-current=true]::after { inset-inline: 10px; } :root { --panel: 380px; } #top { gap: 12px; } }
@@ -183,5 +201,13 @@ html[lang=en] #load [lang=he], html[lang=he] #load [lang=en] { display: none; }
   #tour { bottom: calc(var(--nav) + 12px); padding: 16px 18px 12px; } body.touring #nav { display: none; } body.touring #tour { bottom: calc(16px + env(safe-area-inset-bottom)); } #tour h2 { font-size: 24px; } #tour p { font-size: 16px; min-height: 5em; }
   #tour .row { flex-wrap: nowrap; } #tour .count { display: none; } #tour .end { margin-inline-end: auto; } #tour button { padding-inline: 14px; }
 }
+@media (max-width: 900px) {
+  #room { inset-inline: 12px; width: auto; bottom: calc(var(--nav) + 12px); padding: 14px 18px 12px; } #room h2 { font-size: 23px; } #room h2 + p { font-size: 16px; line-height: 1.45; } #room .row { margin-top: 12px; }
+  #plan { bottom: auto; top: 68px; inset-inline-end: 12px; width: 200px; justify-items: end; } #plan button { width: 48px; min-height: 48px; padding: 0; background: var(--space); } #plan button span { display: none; } #plan [data-room=plan] { display: inline-flex; } #plan .sheet { width: 100%; }
+  #room .fold { display: grid; } #room.mini .fold svg { transform: rotate(180deg); } #room h2 { padding-inline-end: 40px; } #room.mini h2 + p, #room.mini .hint, #room.mini .about { display: none; } #room.mini .row { justify-content: flex-end; }
+  #room .row { flex-wrap: nowrap; } #room .row:has(a) { flex-wrap: wrap; } #room .plain, #room .primary { padding-inline: 12px; }
+  #nav a { font-size: 12px; }
+}
+@media (max-width: 375px) { #nav a { font-size: 11px; } }
 @media (max-width: 900px) and (min-width: 601px) { #panel, #hero { inset-inline: 0 auto; } #panel { width: 100%; } #hero { inset-inline: 24px; } }
-@media (prefers-reduced-motion: reduce) { #panel, #panel.closed, #hero, #hero.off { transition: opacity 160ms ease; } button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #panel, #panel.closed, #hero, #hero.off { transition: opacity 160ms ease; } #marks i { transition: none; } button:active { transform: none; } }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Space station explorer</title>
-<meta name="description" content="An interactive 3D model of the International Space Station in Hebrew and English. Click any module, solar array, robot or docked spacecraft to read about it. Includes station systems, the assembly history from 1998 to 2026, the current crew, key figures and a simulated orbit over Earth.">
+<meta name="description" content="An interactive 3D model of the International Space Station in Hebrew and English. Click any module, solar array, robot or docked spacecraft to read about it. Includes station systems, the assembly history from 1998 to 2026, the current crew, key figures a simulated orbit over Earth, and a 360-degree tour of the rooms inside.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#000000">
@@ -41,6 +41,7 @@
     <p id="heroText"></p>
     <div class="row">
       <button id="startTour" class="primary" type="button"></button>
+      <button id="goInside" class="ghost" type="button"></button>
       <button id="openParts" class="ghost" type="button"></button>
     </div>
   </section>
@@ -48,6 +49,7 @@
   <div id="controls"></div>
   <aside id="panel" hidden></aside>
   <div id="tour" hidden></div>
+  <div id="inside" hidden></div>
   <button id="showUi" class="ghost" type="button" hidden></button>
 
   <div id="load">

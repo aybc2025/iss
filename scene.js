@@ -7,7 +7,7 @@ import { EffectComposer } from './lib/postprocessing/EffectComposer.js';
 import { RenderPass } from './lib/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from './lib/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './lib/postprocessing/OutputPass.js';
-import { createEarth, Orbit } from './earth.js';
+import { createEarth, Orbit, toScreen } from './earth.js';
 import { buildVehicles, buildMast } from './vehicles.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -102,7 +102,7 @@ export async function createStation(canvas, opts) {
   const size = new THREE.Vector2(); let composer = null, bloom;
   if (!lite) { composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, camera)); bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .22, .55, 1.6); composer.addPass(bloom); composer.addPass(new OutputPass()); }
   else earth.quad.material.toneMapped = true;
-  if (lite) { earth.quad.material.fragmentShader = earth.quad.material.fragmentShader.replace('outColor = vec4(col * uExposure, 1.);', 'vec3 c1 = col * uExposure * .6; c1 = (c1 * (2.51 * c1 + .03)) / (c1 * (2.43 * c1 + .59) + .14); outColor = vec4(pow(clamp(c1, 0., 1.), vec3(1. / 2.2)), 1.);'); }
+  if (lite) earth.quad.material.fragmentShader = toScreen(earth.quad.material.fragmentShader);
 
   const api = { renderer, scene, camera, controls, orbit, parts, ids, earth, sun, root, art };
   const st = { explode: 0, explodeTo: 0, year: 9999, speed: 10, light: 'orbit', hidden: false, sel: null, hover: null, group: null, isolate: false, tour: false };
