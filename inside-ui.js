@@ -51,8 +51,10 @@ export function createInsideUi({ root, inside, t, modules, icons, small, go }) {
       inside.lift = small.matches ? (H - 64 - blocked[0].top) / 2 : 0;
       for (const [id, b, kind] of list) {
         inside.project(at(id), v); let on = !busy && v.z < 1 && v.x > 12 && v.x < W - 12 && v.y > 70 && v.y < H - 12 && !blocked.some(r => v.y > r.top - 46 && v.y < r.bottom + 14 && v.x > r.left - 14 && v.x < r.right + 14);
-        b.classList.toggle('on', on); if (!on) continue; b.style.transform = `translate(${v.x.toFixed(1)}px,${v.y.toFixed(1)}px)`; b.classList.toggle('sel', id === point);
-        const w = b._w ||= b.lastChild.offsetWidth, r = kind === 'move' ? 28 : 18, y = v.y + r, box = [v.x - w / 2 - 4, y - 2, v.x + w / 2 + 4, y + 30], clash = box[0] < 0 || box[2] > W || boxes.some(q => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1]);
+        // A dot that would sit on a ring or its label waits until the person is closer
+        if (on && kind === 'info') on = !boxes.some(q => v.x > q[0] - 12 && v.x < q[2] + 12 && v.y > q[1] - 12 && v.y < q[3] + 12);
+        b.classList.toggle('on', on); if (!on) continue; if (kind === 'move') boxes.push([v.x - 26, v.y - 26, v.x + 26, v.y + 26]); b.style.transform = `translate(${v.x.toFixed(1)}px,${v.y.toFixed(1)}px)`; b.classList.toggle('sel', id === point);
+        const w = b._w ||= b.lastChild.offsetWidth, r = kind === 'move' ? 28 : 18, y = v.y + r + 1, box = [v.x - w / 2 - 4, y, v.x + w / 2 + 4, y + 30], clash = box[0] < 0 || box[2] > W || blocked.some(q => box[0] < q.right && box[2] > q.left && box[1] < q.bottom && box[3] > q.top) || boxes.some(q => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1]);
         if (!clash) boxes.push(box); b.classList.toggle('mute', clash);
       }
       const me = map.querySelector('.me'), c = inside.camera; if (me && inside.stop) me.setAttribute('transform', `translate(${(-c.position.z).toFixed(2)} ${c.position.x.toFixed(2)}) rotate(${(90 - inside.yaw * 180 / Math.PI).toFixed(1)})`);
