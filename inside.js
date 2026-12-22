@@ -26,15 +26,18 @@ export function createInside(S, canvas, { reduced, onMove }) {
   // --- pictures: a small one of everything first, then a sharp one for each side
   const look = 'vec4 look(samplerCube c, vec3 d){ return textureCube(c, vec3(-d.x, d.y, d.z)); }';
   const paint = (o, extra = {}) => new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, ...o, ...extra });
-  const around = paint({ uniforms: { a: { value: null }, b: { value: null }, t: { value: 0 } }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  // One triangle over the whole screen, with the direction each pixel looks in. (A cube around the camera breaks when a corner falls exactly beside it.)
+  const flat = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+  const rays = 'varying vec3 d; void main(){ d = vec3((position.xy + projectionMatrix[2].xy) / vec2(projectionMatrix[0][0], projectionMatrix[1][1]), -1.) * mat3(viewMatrix); gl_Position = vec4(position.xy, 0., 1.); }';
+  const around = paint({ uniforms: { a: { value: null }, b: { value: null }, t: { value: 0 } }, vertexShader: rays,
     fragmentShader: `uniform samplerCube a, b; uniform float t; varying vec3 d; ${look} void main(){ vec4 c = mix(look(a, d), look(b, d), t); gl_FragColor = vec4(c.rgb * c.a, c.a); }` });
-  const ball = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), around); ball.frustumCulled = false; ball.renderOrder = 0; scene.add(ball);
+  const ball = new THREE.Mesh(flat, around); ball.frustumCulled = false; ball.renderOrder = 0; scene.add(ball);
   const walls = paint({ uniforms: { a: { value: null }, b: { value: null }, pa: { value: V() }, pb: { value: V() }, t: { value: 0 } }, vertexShader: 'varying vec3 w; void main(){ w = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform samplerCube a, b; uniform vec3 pa, pb; uniform float t; varying vec3 w; ${look} void main(){ vec4 c = mix(look(a, w - pa), look(b, w - pb), t); gl_FragColor = vec4(c.rgb * c.a, c.a); }` }, { depthTest: true, depthWrite: true });
   const sharp = new THREE.Group(); sharp.renderOrder = 2; scene.add(sharp);
   const sides = FACES.map(([d, u]) => {
-    const g = new THREE.PlaneGeometry(2, 2).applyMatrix4(new THREE.Matrix4().makeBasis(d.clone().cross(u), u, d.clone().negate()).setPosition(d));
-    const m = new THREE.Mesh(g, paint({ uniforms: { map: { value: null }, o: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D map; uniform float o; varying vec2 v; void main(){ vec4 c = texture2D(map, v); float k = c.a * o; gl_FragColor = vec4(c.rgb * k, k); }' }));
+    const m = new THREE.Mesh(flat, paint({ uniforms: { map: { value: null }, o: { value: 0 }, x: { value: d.clone().cross(u) }, y: { value: u }, z: { value: d } }, vertexShader: rays,
+      fragmentShader: 'uniform sampler2D map; uniform float o; uniform vec3 x, y, z; varying vec3 d; void main(){ float w = dot(d, z); vec2 v = vec2(dot(d, x), dot(d, y)) / w; if (w <= 0. || abs(v.x) > 1. || abs(v.y) > 1.) discard; vec4 c = texture2D(map, v * .5 + .5); float k = c.a * o; gl_FragColor = vec4(c.rgb * k, k); }' }));
     m.frustumCulled = false; m.renderOrder = 3; m.visible = false; m.userData.d = d; sharp.add(m); return m;
   });
 
@@ -109,7 +112,7 @@ export function createInside(S, canvas, { reduced, onMove }) {
       if (trip.walk) { camera.position.lerpVectors(trip.a, trip.b, e); walls.uniforms.t.value = THREE.MathUtils.smoothstep(e, .1, .85); around.uniforms.t.value = walls.uniforms.t.value; } else around.uniforms.t.value = e;
       if (trip.t >= 1) arrive(trip.to);
     }
-    camera.rotation.set(api.pitch, api.yaw, 0); camera.updateMatrixWorld(); ball.position.copy(camera.position); sharp.position.copy(camera.position);
+    camera.rotation.set(api.pitch, api.yaw, 0); camera.updateMatrixWorld();
     const s = stops.get(api.stop);
     if (s && !trip) { camera.getWorldDirection(f); const far = Math.cos(Math.min(170, Math.hypot(camera.fov, camera.fov * camera.aspect) / 2 + 55) * D2R);
       const order = FACES.map(([d], i) => [d.dot(f), i]).sort((a, b) => b[0] - a[0]), busy = s.faces.filter(x => x === 'wait').length;
