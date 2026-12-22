@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+serviceAccount*.json
+*service-account*.json
+*credentials*.json
+node_modules/
+.DS_Store

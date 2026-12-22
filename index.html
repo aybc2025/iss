@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Space station explorer</title>
+<meta name="description" content="An interactive 3D model of the International Space Station in Hebrew and English. Click any module, solar array, robot or docked spacecraft to read about it. Includes station systems, the assembly history from 1998 to 2026, the current crew, key figures and a simulated orbit over Earth.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="ISS">
+<script>
+  // Pick the language before the first paint
+  (function () {
+    var l; try { l = localStorage.getItem('iss-lang'); } catch (e) {}
+    if (!l) l = /^(he|iw)/i.test(navigator.language || '') ? 'he' : 'en';
+    document.documentElement.lang = l; document.documentElement.dir = l === 'he' ? 'rtl' : 'ltr';
+  })();
+</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body class="loading">
+  <main id="stage">
+    <canvas id="view" tabindex="0"></canvas>
+    <div id="labels"></div>
+    <div id="tip" role="status"></div>
+  </main>
+
+  <header id="top">
+    <a id="brand" href="#home"></a>
+    <nav id="nav"></nav>
+    <button id="lang" class="ghost" type="button"></button>
+  </header>
+
+  <section id="hero">
+    <h1 id="heroTitle"></h1>
+    <p id="heroText"></p>
+    <div class="row">
+      <button id="startTour" class="primary" type="button"></button>
+      <button id="openParts" class="ghost" type="button"></button>
+    </div>
+  </section>
+
+  <div id="controls"></div>
+  <aside id="panel" hidden></aside>
+  <div id="tour" hidden></div>
+  <button id="showUi" class="ghost" type="button" hidden></button>
+
+  <div id="load">
+    <p class="load-title"><span lang="en">International Space Station</span><span lang="he">תחנת החלל הבינלאומית</span></p>
+    <div class="bar"><i id="loadBar"></i></div>
+    <p id="loadText"><span lang="en">Getting the 3D model ready</span><span lang="he">מכין את הדגם התלת־ממדי</span></p>
+  </div>
+  <script type="module" src="app.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>

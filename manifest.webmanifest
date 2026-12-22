@@ -1,0 +1,20 @@
+{
+  "id": "/iss/app",
+  "start_url": "./",
+  "scope": "./",
+  "name": "תחנת החלל הבינלאומית",
+  "short_name": "ISS",
+  "description": "דגם תלת־ממדי אינטראקטיבי של תחנת החלל הבינלאומית, בעברית ובאנגלית.",
+  "lang": "he",
+  "dir": "rtl",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#000000",
+  "background_color": "#000000",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
