@@ -1,7 +1,9 @@
 // What you see over the inside tour: the text card, the plan of the station, and the markers you can press.
 import { STOPS, ROUTE, POINTS, PLAN, PLAN_OVER } from './inside-data.js';
+import { createPhotos } from './inside-photos.js';
 
 const T = {
+  photos: ['See the photos', 'לצילומים'],
   inside: ['Inside the station', 'בתוך התחנה'], next: ['Next', 'הבא'], prev: ['Back', 'הקודם'], leave: ['Go outside', 'לצאת החוצה'], about: ['About this module', 'על המודול'], back: ['Back to the room', 'חזרה לחדר'],
   hint: ['Drag to look around. Press a ring to move there.', 'גררו כדי להסתכל מסביב. לחצו על טבעת כדי לעבור לשם.'], map: ['Plan of the station', 'תוכנית התחנה'], here: ['You are here', 'אתם כאן'], russian: ['Russian side', 'הצד הרוסי'], moveTo: ['Go to', 'מעבר אל'],
   failed: ['This view did not load. Check your connection and try again.', 'התמונה לא נטענה. בדקו את החיבור ונסו שוב.'], details: ['Show the text', 'הצגת הטקסט'], retry: ['Try again', 'ניסיון נוסף'],
@@ -11,6 +13,7 @@ const SX = -16.6, SY = -17.8, SW = 21.6, SH = 22;   // area of the plan, metres
 
 export function createInsideUi({ root, inside, t, modules, icons, small, go }) {
   const marks = el('div'), card = el('section'), map = el('div'); marks.id = 'marks'; card.id = 'room'; map.id = 'plan'; card.setAttribute('aria-live', 'polite'); root.append(marks, map, card);
+  const photos = createPhotos({ root, t, icons });
   let point = null, moved = false, planOpen = false, folded = false, failed = null, list = [];
   const at = id => Array.isArray(id) ? id : (STOPS[id] ? STOPS[id].at : POINTS[id].at), name = id => t(modules[STOPS[id].mod].n);
 
@@ -20,7 +23,7 @@ export function createInsideUi({ root, inside, t, modules, icons, small, go }) {
     const s = STOPS[id], p = point && POINTS[point], i = ROUTE.indexOf(id), mini = folded && !p;
     card.classList.toggle('mini', mini);
     const fold = p ? '' : `<button class="fold" type="button" data-room="fold" aria-expanded="${!mini}" aria-label="${t(T.details)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
-    card.innerHTML = fold + (p ? `<p class="where">${name(id)}</p><h2>${t(p.t)}</h2><p>${t(p.x)}</p><div class="row">${(p.links || []).map(([n, u]) => `<a class="plain" href="${u}" target="_blank" rel="noopener">${t(n)}</a>`).join('')}<button class="${p.links ? 'plain' : 'primary'}" type="button" data-room="close">${t(T.back)}</button></div>`
+    card.innerHTML = fold + (p ? `<p class="where">${name(id)}</p><h2>${t(p.t)}</h2><p>${t(p.x)}</p><div class="row"><button class="${p.photos ? 'plain' : 'primary'}" type="button" data-room="close">${t(T.back)}</button>${p.photos ? `<button class="primary" type="button" data-room="photos">${t(T.photos)}</button>` : ''}</div>`
       : `<p class="where">${name(id)}</p><h2>${t(s.t)}</h2><p>${t(s.x)}</p>${moved ? '' : `<p class="hint">${t(T.hint)}</p>`}<div class="row"><button class="plain about" type="button" data-go="${s.mod}">${t(T.about)}</button><button class="plain" type="button" data-room="prev"${i ? '' : ' disabled'}>${t(T.prev)}</button><button class="primary" type="button" data-room="next">${t(i === ROUTE.length - 1 ? T.leave : T.next)}</button></div>`);
   }
   function paintMap() {
@@ -44,7 +47,7 @@ export function createInsideUi({ root, inside, t, modules, icons, small, go }) {
   const ui = {
     paint, moved(id) { point = null; folded = false; paint(); history.replaceState(null, '', '#inside-' + id); },
     async enter(id) { point = null; failed = null; planOpen = false; root.hidden = false; try { await (inside.active ? inside.go(id, at(STOPS[id].look)) : inside.enter(id, at(STOPS[id].look))); } catch (e) { console.warn(e.message); failed = id; } paint(); },
-    leave() { inside.leave(); failed = null; point = null; root.hidden = true; marks.textContent = ''; list = []; },
+    leave() { photos.close(); inside.leave(); failed = null; point = null; root.hidden = true; marks.textContent = ''; list = []; },
     escape() { if (point) { point = null; paintCard(); } else go('home'); },
     frame() {
       const W = root.clientWidth, H = root.clientHeight, v = ui.v ||= {}, busy = inside.moving(), boxes = [], blocked = [card, ...map.children].map(e => e.getBoundingClientRect()).filter(r => r.width);
@@ -66,6 +69,7 @@ export function createInsideUi({ root, inside, t, modules, icons, small, go }) {
     else if (d.info) { point = point === d.info ? null : d.info; paintCard(); if (point) inside.lookAt(at(point)); }
     else if (d.room === 'close') { point = null; paintCard(); } else if (d.room === 'leave') go('home'); else if (d.room === 'retry') ui.enter(failed);
     else if (d.room === 'fold') { folded = !folded; paintCard(); card.querySelector('.fold').focus(); }
+    else if (d.room === 'photos') photos.open();
     else if (d.room === 'plan') { planOpen = !planOpen; paintMap(); }
     else if (d.room === 'prev' || d.room === 'next') { moved = true; const i = ROUTE.indexOf(inside.stop) + (d.room === 'next' ? 1 : -1); if (i >= ROUTE.length) go('home'); else if (i >= 0) move(ROUTE[i]); }
   });
