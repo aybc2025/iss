@@ -1,4 +1,4 @@
-// Real photos of the two Russian rooms that NASA's 3D model leaves out, shown full screen from the hatch in Unity.
+// Real photos of the two Russian rooms that are rebuilt in the tour, shown full screen.
 const ESA = 'https://www.flickr.com/photos/europeanspaceagency/';
 const ZARYA = { n: ['Zarya', 'זאריה'], full: ESA + '25040197633/' }, ZVEZDA = { n: ['Zvezda', 'זבזדה'], full: ESA + '25373592304/' };
 // NASA photos, free to use. id: the photo's number at images.nasa.gov
@@ -31,5 +31,5 @@ export function createPhotos({ root, t, icons }) {
     e.stopPropagation(); const ahead = document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); act[e.key === ahead ? 'next' : 'prev'](); }
   });
-  return { open: () => { if (!box.open) box.showModal(); show(0); }, close: () => box.close() };
+  return { open: (first = 0) => { if (!box.open) box.showModal(); show(first); }, close: () => box.close() };
 }

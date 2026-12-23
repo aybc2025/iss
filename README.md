@@ -21,12 +21,13 @@ Then open http://localhost:8765/.
 | `scene.js`, `earth.js`, `vehicles.js` | 3D scene, Earth and orbit, docked spacecraft |
 | `live.js`, `places.js` | Live position, pass predictions and the list of places |
 | `search.js` | Search over parts, rooms, systems, assembly, crew and places, with the extra words each part answers to (`ALSO`) |
-| `inside.js`, `inside-ui.js`, `inside-data.js`, `inside-photos.js` | The tour inside: 360° viewer, its interface, its stops and texts, and the photos of the Russian rooms |
+| `inside.js`, `inside-ui.js`, `inside-data.js`, `inside-built.js`, `inside-photos.js` | The tour inside: 360° viewer, its interface, its stops and texts (those from NASA's model and those built for the app), and the photos of the Russian rooms |
 | `inside/` | One folder of pictures for each stop, `photos/`, and `rooms.bin`, the simple 3D shape used while moving |
 | `station-hd.json`, `station-lite.json` | The station model as glTF, full and light versions |
 | `manifest.webmanifest`, `sw.js`, `pwa.js` | Install and offline support |
 | `icons/`, `tools/make_icons.py` | App icons and the script that draws them |
-| `tools/render_inside.py` | The script that renders `inside/` from NASA's model |
+| `tools/render_inside.py` | The script that renders `inside/` |
+| `tools/rooms/` | The rooms that NASA's model leaves out, built in Blender: `kit.py` and `common.py` hold the parts, `ships.py` and `russian.py` the rooms, `station.py` their places |
 
 ## Changing it
 
@@ -39,12 +40,12 @@ Then open http://localhost:8765/.
 
 ## Inside the station
 
-There are 22 stops in the American, European and Japanese modules. Each one is six square pictures, rendered with Blender from NASA's interior model. Around the windows the pictures are transparent, and the app draws a moving Earth behind them.
+There are 38 stops, each one six square pictures rendered with Blender. 22 of them, in the American, European and Japanese modules, come from NASA's interior model. The other 16, in the Russian modules, the docking tunnels and the visiting ships, are not in that model, so they were built for this app from NASA photos of the real rooms. They are less exact, and the app says so on each of them. Around the windows the pictures are transparent, and the app draws a moving Earth behind them.
 
-- NASA's file has no Russian modules. The hatch in Unity opens five NASA photos of Zarya and Zvezda, with links to the European Space Agency's 360° photos, which are not free to copy.
+- Zarya and Zvezda also open five real NASA photos, with links to the European Space Agency's 360° photos, which are not free to copy.
 - The file is also missing the pictures of Unity's walls, so those are plain panels.
 - Rooms are downloaded as they are visited and then work offline.
-- To add or move a stop, edit `STOPS` in `tools/render_inside.py` and `inside-data.js`, and render it again. After replacing pictures, raise `LARGE_VERSION` in `sw.js`.
+- To add or move a stop, edit `STOPS` in `tools/render_inside.py` and `inside-data.js` (or `tools/rooms/station.py` and `inside-built.js`), and render it again. After replacing pictures, raise `LARGE_VERSION` in `sw.js`.
 
 ## Live tracker
 
@@ -55,7 +56,7 @@ A pass is listed when the station is at least 10 degrees above the horizon and i
 ## Credits
 
 - Station model: NASA IGOAL, from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), optimised for the web. Docked spacecraft and two roll-out arrays were added.
-- Rooms inside: rendered from [NASA's interior model](https://science.nasa.gov/3d-resources/international-space-station-iss-e-internal), revision of May 2024. Photos of Zarya and Zvezda: NASA.
+- Rooms inside: rendered from [NASA's interior model](https://science.nasa.gov/3d-resources/international-space-station-iss-e-internal), revision of May 2024. The Russian modules, docking tunnels and ships were modelled for this app after NASA photos. Photos of Zarya and Zvezda: NASA.
 - Earth: NASA Visible Earth.
 - [three.js](https://threejs.org), meshoptimizer and [satellite.js](https://github.com/shashwatak/satellite-js), MIT License. IBM Plex Sans Hebrew, SIL Open Font License.
 
