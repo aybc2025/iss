@@ -1,13 +1,14 @@
-"""Renders the pictures in inside/ from NASA's model of the station interior.
+"""Renders the pictures in inside/ from NASA's model of the station interior, and from the rooms built in tools/rooms/.
 
 Needs: pip install bpy pillow numpy scipy
 Model: "International Space Station (ISS) (E) (Internal)" in github.com/nasa/NASA-3D-Resources
        (join the .7z parts, then unpack the .fbx)
 
-  python3 tools/render_inside.py model.fbx work/                every stop (about an hour on four cores)
+  python3 tools/render_inside.py model.fbx work/                every stop (about two hours on four cores)
   python3 tools/render_inside.py model.fbx work/ cupola kibo    only these stops
   python3 tools/render_inside.py model.fbx work/ --rooms        only the simple shape used while moving
 
+A stop can name single pictures: harmony:12 renders only pictures 1 and 2 of it.
 Finished pictures are kept in work/, so a stopped run carries on where it was.
 The model is in decimetres: +X forward, +Y port, +Z up. The app uses metres: -X forward, +Y up, +Z port.
 """
@@ -16,10 +17,13 @@ import os
 import sys
 
 import bpy
+import bmesh   # comes with bpy, so it has to be second
 import numpy as np
 from mathutils import Matrix, Vector
 from PIL import Image
 from scipy import ndimage
+
+from rooms import station
 
 STOPS = {
     'unity-aft': (-18, 33.8, 0), 'unity': (0, 33.8, 0), 'quest': (0, 2, 0), 'crewlock': (0, -26, 1),
@@ -29,12 +33,15 @@ STOPS = {
     'kibo': (150.5, 71, 0), 'kibo-mid': (150.5, 100, 0), 'kibo-end': (150.5, 131, 0), 'kibo-store': (150.5, 131.3, 36),
     'tranquility': (0, 98, 0), 'tranquility-gym': (-2, 73, 0), 'cupola': (-1, 98, -25.5),
     'bishop': (0, 124, 0), 'leonardo': (36, 98, 0), 'leonardo-end': (60, 98, 0), 'beam': (-36, 98, 0),
+    **station.STOPS,
 }
 # Pictures where Earth shows through. Any other gap in the model is painted dark.
-WINDOWS = {'cupola': [0, 1, 3, 4, 5], 'tranquility': [3], 'kibo': [4], 'kibo-mid': [4]}
+WINDOWS = {'cupola': [0, 1, 3, 4, 5], 'tranquility': [3], 'kibo': [4], 'kibo-mid': [4], 'dragon': [0, 1, 4, 5], 'soyuz': [0, 4]}
 # Direction and up of each picture, in the app's axes and in the order inside.js reads them
 FACES = [((-1, 0, 0), (0, 1, 0)), ((1, 0, 0), (0, 1, 0)), ((0, 1, 0), (0, 0, -1)), ((0, -1, 0), (0, 0, 1)), ((0, 0, 1), (0, 1, 0)), ((0, 0, -1), (0, 1, 0))]
-SHUT = ('JLP_Metal_Hatch_Nadir_Closed', 'JPM_Hatch_Nadir_Closed', 'Node2_Int_Metal_Hatch_Zenith', 'Node3_Int_Metal_Hatch_Port_Closed')
+SHUT = ('JLP_Metal_Hatch_Nadir_Closed', 'JPM_Hatch_Nadir_Closed', 'Node3_Int_Metal_Hatch_Port_Closed', 'Node1_Int_Metal_Hatch_Aft_Closed',
+        'Node1_Int_Metal_Hatch_Nadir_Closed', 'Node2_Int_Metal_Hatch_Zenith', 'Node2_Int_Metal_Hatch_Zenith_Closed')
+COVERS = {'Node1_Int': (0, 33.8, -18.6), 'Node2_Int_Hub.NDR': (150.5, 33.8, 18.5)}   # plates behind the windows of two of those hatches
 SIZE, MARGIN, SAMPLES = 2048, 32, 4   # few samples are enough, because the noise is removed with clean colour and shape guides
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'inside')
 
@@ -130,6 +137,14 @@ def load(model, work):
     for ob in list(data.objects):   # open the shutters and the hatches people pass through
         if ob.type == 'MESH' and (ob.name.startswith('Cupola_WC_') or ob.name in SHUT):
             data.objects.remove(ob)
+    for name, spot in COVERS.items():
+        ob = data.objects[name]
+        shape, near = bmesh.new(), ob.matrix_world.inverted()
+        shape.from_mesh(ob.data)
+        size = 4 / ob.matrix_world.median_scale
+        bmesh.ops.delete(shape, geom=[f for f in shape.faces if (f.calc_center_median() - near @ Vector(spot)).length < size], context='FACES')
+        shape.to_mesh(ob.data)
+        shape.free()
     lamp(scene, (150.5, 131.3, 47), 14, 9000)   # rooms whose own lamps are missing or off
     lamp(scene, (0, 117.3, 0), 7, 7000, (math.pi / 2, 0, 0))
     lamp(scene, (-22, 98, 0), 7, 2600, (0, math.pi / 2, 0))
@@ -158,7 +173,7 @@ def render(data, scene, work, names):
     scene.render.engine = 'CYCLES'
     c, r = scene.cycles, scene.render
     c.samples, c.use_adaptive_sampling, c.use_light_tree, c.caustics_reflective, c.caustics_refractive = SAMPLES, False, False, False, False
-    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.sample_clamp_indirect = 5, 4, 2, 2, 6
+    c.glossy_bounces, c.transmission_bounces, c.sample_clamp_indirect = 2, 2, 6
     c.use_denoising, c.denoiser, c.denoising_input_passes, c.denoising_prefilter = True, 'OPENIMAGEDENOISE', 'RGB_ALBEDO_NORMAL', 'ACCURATE'
     r.use_persistent_data = r.film_transparent = True
     r.resolution_x = r.resolution_y = SIZE + 2 * MARGIN
@@ -170,11 +185,14 @@ def render(data, scene, work, names):
     scene.collection.objects.link(camera)
     shine = earthshine(scene)
     for name in names:
+        name, _, only = name.partition(':')
         shine.default_value = 14 if name == 'cupola' else 2.6
+        fast = name in station.STOPS   # these pale rooms need fewer bounces
+        c.max_bounces, c.diffuse_bounces, c.denoising_quality = (4, 3, 'BALANCED') if fast else (5, 4, 'HIGH')
         os.makedirs(os.path.join(work, name), exist_ok=True)
         for i, face in enumerate(FACES):
             path = os.path.join(work, name, f'{i}.png')
-            if os.path.exists(path):
+            if os.path.exists(path) or (only and str(i) not in only):
                 continue
             ahead, up = (Vector((-v[0], v[2], v[1])) for v in face)
             pose = Matrix((ahead.cross(up), up, -ahead)).transposed().to_4x4()
@@ -184,7 +202,8 @@ def render(data, scene, work, names):
             bpy.ops.render.render(write_still=True)
             Image.open(r.filepath).crop((MARGIN, MARGIN, MARGIN + SIZE, MARGIN + SIZE)).save(path)
             os.remove(r.filepath)
-        pack(work, name)
+        if all(os.path.exists(os.path.join(work, name, f'{i}.png')) for i in range(6)):
+            pack(work, name)
 
 
 def clean(image, window):
@@ -214,12 +233,26 @@ def pack(work, name):
     strip.save(os.path.join(folder, 'all.webp'), quality=78, method=5)
 
 
-def rooms(data, scene, triangles=52000):
-    """The rooms as one small mesh. File: vertex count, index count, positions in millimetres, indices."""
+def simple(data, scene, points, faces, triangles):
+    """One mesh with about this many triangles: corners in the app's axes, in steps of 2 mm, and triangles."""
+    mesh = data.meshes.new('simple')
+    mesh.from_pydata(points.tolist(), [], faces)
+    ob = data.objects.new('simple', mesh)
+    scene.collection.objects.link(ob)
+    ob.modifiers.new('weld', 'WELD').merge_threshold = .12
+    ob.modifiers.new('fewer', 'DECIMATE').ratio = min(1, triangles / sum(len(f) - 2 for f in faces))
+    mesh = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    mesh.calc_loop_triangles()
+    return np.array([(-p.co.x, p.co.z, p.co.y) for p in mesh.vertices]) * 50, np.array([t.vertices for t in mesh.loop_triangles], '<u4')
+
+
+def rooms(data, scene, shapes):
+    """The rooms as one small mesh. File: corner count, index count, positions in steps of 2 mm, indices."""
+    shapes, added = shapes
     graph = bpy.context.evaluated_depsgraph_get()
     points, faces, n = [], [], 0
     for ob in data.objects:
-        if ob.type != 'MESH' or 'Patches' in ob.name or 'Wires' in ob.name:
+        if ob.type != 'MESH' or ob.name in added or 'Patches' in ob.name or 'Wires' in ob.name:
             continue
         mesh = ob.evaluated_get(graph).to_mesh()
         mesh.calc_loop_triangles()
@@ -227,16 +260,11 @@ def rooms(data, scene, triangles=52000):
         points.append(np.array([v.co for v in mesh.vertices]) @ world[:3, :3].T + world[:3, 3])
         faces.append(np.array([t.vertices for t in mesh.loop_triangles]) + n)
         n += len(mesh.vertices)
-    mesh = data.meshes.new('rooms')
-    mesh.from_pydata(np.concatenate(points).tolist(), [], np.concatenate(faces).tolist())
-    ob = data.objects.new('rooms', mesh)
-    scene.collection.objects.link(ob)
-    ob.modifiers.new('weld', 'WELD').merge_threshold = .12
-    ob.modifiers.new('fewer', 'DECIMATE').ratio = triangles / 183000
-    mesh = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
-    mesh.calc_loop_triangles()
-    v = np.array([(-p.co.x, p.co.z, p.co.y) for p in mesh.vertices]) * 100
-    t = np.array([t.vertices for t in mesh.loop_triangles], '<u4')
+    made = [simple(data, scene, np.concatenate(points), np.concatenate(faces).tolist(), 52000)]
+    made += [simple(data, scene, *shape, 3200) for shape in shapes]
+    starts = np.cumsum([0] + [len(v) for v, _ in made])
+    v = np.concatenate([m[0] for m in made])
+    t = np.concatenate([m[1] + start for m, start in zip(made, starts)]).astype('<u4')
     head = np.array([len(v), t.size], '<u4').tobytes() + np.round(v).clip(-32767, 32767).astype('<i2').tobytes()
     with open(os.path.join(OUT, 'rooms.bin'), 'wb') as f:
         f.write(head + b'\0' * (-len(head) % 4) + t.tobytes())
@@ -245,10 +273,11 @@ def rooms(data, scene, triangles=52000):
 if __name__ == '__main__':
     model, work, *names = sys.argv[1:]
     os.makedirs(work, exist_ok=True)
-    loaded = load(model, work)
-    if names == ['--rooms']:
-        rooms(*loaded)
-    else:
-        render(*loaded, work, names or STOPS)
-        if not names:
-            rooms(*loaded)
+    data, scene = load(model, work)
+    own = set(data.objects.keys())
+    shapes = station.build(scene)
+    built = shapes, set(data.objects.keys()) - own
+    if names != ['--rooms']:
+        render(data, scene, work, names or STOPS)
+    if not names or names == ['--rooms']:
+        rooms(data, scene, built)

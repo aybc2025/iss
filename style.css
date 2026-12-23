@@ -179,7 +179,7 @@ body.indoors #controls, body.indoors #hero, body.indoors #labels, body.indoors #
 #plan { position: absolute; bottom: 28px; inset-inline-end: 28px; width: 236px; display: grid; gap: 8px; } #plan [data-room=plan] { display: none; }
 #plan .sheet { background: rgb(12 14 16 / .84); border-radius: var(--r); padding: 14px 14px 10px; } #plan svg:not(button svg) { width: 100%; height: auto; overflow: visible; } #plan p { color: #fff; font-size: 15px; text-align: center; margin-top: 6px; }
 #plan a rect, #plan a circle { fill: #4a5357; stroke: #0c0e10; stroke-width: .16; transition: fill 160ms ease; } #plan .over circle { fill: #69747a; } #plan .on rect, #plan .on circle { fill: #f5f6f5; } #plan a { outline: none; } #plan a:focus-visible > :not(title) { stroke: #fff; stroke-width: .35; }
-#plan .out { fill: none; stroke: #7b868a; stroke-width: .16; stroke-dasharray: .4 .3; } #plan .me { pointer-events: none; } #plan .me path { fill: #ff5a2b; opacity: .55; } #plan .me circle { fill: #ff5a2b; stroke: #0c0e10; stroke-width: .16; }
+#plan .link { fill: none; stroke: #7b868a; stroke-width: .3; } #plan .me { pointer-events: none; } #plan .me path { fill: #ff5a2b; opacity: .55; } #plan .me circle { fill: #ff5a2b; stroke: #0c0e10; stroke-width: .16; }
 
 /* Loading */
 #load { position: fixed; inset: 0; background: #000; color: var(--on-space); z-index: 10; display: flex; flex-direction: column; justify-content: center; padding-inline: max(28px, 12vw); transition: opacity 700ms ease, visibility 0s 700ms; }
@@ -227,6 +227,7 @@ html[lang=en] #load [lang=he], html[lang=he] #load [lang=en] { display: none; }
   #nav a { font-size: 12px; }
   #photos .about { grid-template-columns: minmax(0, 1fr); padding-inline: 18px; } #photos .steps { grid-column: 1; grid-row: auto; justify-content: space-between; }
 }
+@media (max-width: 900px) and (max-height: 760px) { #plan { grid-template-columns: 1fr auto; } #plan .sheet { grid-column: 1 / -1; } #plan svg:not(button svg) { max-height: max(120px, calc(100dvh - var(--nav) - 340px)); } }
 @media (max-width: 375px) { #nav a { font-size: 11px; } }
 @media (max-width: 430px) { #top { gap: 8px; } #brand { font-size: 16px; } }
 @media (max-width: 900px) and (min-width: 601px) { #panel, #hero { inset-inline: 0 auto; } #panel { width: 100%; } #hero { inset-inline: 24px; } }

@@ -14,8 +14,9 @@ const turn = (a, b) => ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * 
 
 export function createInside(S, canvas, { reduced, onMove }) {
   const { renderer, earth, orbit } = S, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .02, 60);
-  camera.rotation.order = 'YXZ';
   const api = { active: false, lift: 0, stop: null, yaw: 0, pitch: 0, camera }, stops = new Map();
+  // Which way is up at a stop. Some rooms are turned: Dragon, for one, is docked nose down.
+  const upright = id => new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), V(...(STOPS[id].up || [0, 1, 0]))), plumb = new THREE.Quaternion(), tilt = new THREE.Euler(0, 0, 0, 'YXZ'), aimed = new THREE.Quaternion();
   let fov = 0, shift = 0, vy = 0, vp = 0, swing = null, trip = null, room = null, queue = 0, broken = false;
 
   // --- Earth outside the windows, lit as in daytime so the view is never black
@@ -64,13 +65,13 @@ export function createInside(S, canvas, { reduced, onMove }) {
     if (room || broken || reduced) return; broken = true;
     try {
       const b = await (await bitmap(DIR + 'rooms.bin')).arrayBuffer(), [n, k] = new Uint32Array(b, 0, 2), g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(new Int16Array(b, 8, n * 3)).map(v => v / 1000), 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(b, 8 + Math.ceil(n * 6 / 4) * 4, k), 1));
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(new Int16Array(b, 8, n * 3)).map(v => v / 500), 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(b, 8 + Math.ceil(n * 6 / 4) * 4, k), 1));
       room = new THREE.Mesh(g, walls); room.frustumCulled = false; room.renderOrder = 1; room.visible = false; scene.add(room);
     } catch { broken = false; }   // moving then simply fades
   }
 
   // --- where to look
-  api.angles = (to, from = camera.position) => { const d = V(...to).sub(from); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
+  api.angles = (to, id = api.stop) => { const d = V(...to).sub(V(...STOPS[id].at)).applyQuaternion(upright(id).invert()); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
   const settle = (yaw, pitch, ms = 900) => { swing = { t: 0, ms: reduced ? 1 : ms, y0: api.yaw, dy: turn(api.yaw, yaw), p0: api.pitch, dp: clamp(pitch, -MAX_PITCH, MAX_PITCH) - api.pitch }; vy = vp = 0; };
   api.lookAt = p => settle(...api.angles(p));
   api.turn = (y, p) => { swing = null; api.yaw += y; api.pitch = clamp(api.pitch + p, -MAX_PITCH, MAX_PITCH); };
@@ -78,7 +79,7 @@ export function createInside(S, canvas, { reduced, onMove }) {
   const base = () => { const a = canvas.clientWidth / Math.max(1, canvas.clientHeight); return a > 1 ? clamp(2 * Math.atan(Math.tan(47 * D2R) / a) / D2R, 45, 70) : 78; };
 
   function arrive(s) {
-    api.stop = s.id; camera.position.set(...STOPS[s.id].at); around.uniforms.a.value = around.uniforms.b.value = s.cube; around.uniforms.t.value = 0; ball.visible = true; if (room) room.visible = false;
+    api.stop = s.id; camera.position.set(...STOPS[s.id].at); plumb.copy(upright(s.id)); around.uniforms.a.value = around.uniforms.b.value = s.cube; around.uniforms.t.value = 0; ball.visible = true; if (room) room.visible = false;
     for (const m of sides) { m.visible = false; m.material.uniforms.map.value = null; } trip = null; tidy();
     STOPS[s.id].to.reduce((p, id) => p.then(() => (api.active && api.stop === s.id ? preview(id).catch(() => {}) : null)), Promise.resolve());   // the neighbours, so the next move starts at once
   }
@@ -87,10 +88,10 @@ export function createInside(S, canvas, { reduced, onMove }) {
     const ticket = api.ticket = {}; const s = await preview(id); if (api.ticket !== ticket || !api.active) return false;
     if (api.stop === id && !trip) { if (aim) api.lookAt(aim); return true; }
     const from = trip ? trip.to : stops.get(api.stop); if (trip) arrive(trip.to); freeFaces(from);
-    if (aim) { const [y, p] = api.angles(aim, V(...STOPS[id].at)); if (from) settle(y, p, 1500); else { api.yaw = y; api.pitch = p; } }
+    if (aim) { const [y, p] = api.angles(aim, id); if (from) settle(y, p, 1500); else { api.yaw = y; api.pitch = p; } }
     if (!from) { arrive(s); onMove(id); return true; }
     const walk = !reduced && room && STOPS[from.id].to.includes(id), a = V(...STOPS[from.id].at), b = V(...STOPS[id].at);
-    trip = { from, to: s, a, b, t: 0, ms: walk ? 900 + a.distanceTo(b) * 130 : reduced ? 160 : 450, walk }; api.stop = id;
+    trip = { from, to: s, a, b, u0: upright(from.id), u1: upright(id), t: 0, ms: walk ? 900 + Math.min(1500, a.distanceTo(b) * 130) : reduced ? 160 : 450, walk }; api.stop = id;
     around.uniforms.a.value = walls.uniforms.a.value = from.cube; around.uniforms.b.value = walls.uniforms.b.value = s.cube; walls.uniforms.pa.value.copy(a); walls.uniforms.pb.value.copy(b);
     if (walk) room.visible = true; onMove(id); return true;
   };
@@ -110,9 +111,9 @@ export function createInside(S, canvas, { reduced, onMove }) {
     if (trip) {
       trip.t = Math.min(1, trip.t + dt * 1000 / trip.ms); const e = trip.walk ? ease(trip.t) : trip.t; hide = 1;
       if (trip.walk) { camera.position.lerpVectors(trip.a, trip.b, e); walls.uniforms.t.value = THREE.MathUtils.smoothstep(e, .1, .85); around.uniforms.t.value = walls.uniforms.t.value; } else around.uniforms.t.value = e;
-      if (trip.t >= 1) arrive(trip.to);
+      plumb.slerpQuaternions(trip.u0, trip.u1, reduced ? 1 : e); if (trip.t >= 1) arrive(trip.to);
     }
-    camera.rotation.set(api.pitch, api.yaw, 0); camera.updateMatrixWorld();
+    camera.quaternion.copy(plumb).multiply(aimed.setFromEuler(tilt.set(api.pitch, api.yaw, 0))); camera.updateMatrixWorld();
     const s = stops.get(api.stop);
     if (s && !trip) { camera.getWorldDirection(f); const far = Math.cos(Math.min(170, Math.hypot(camera.fov, camera.fov * camera.aspect) / 2 + 55) * D2R);
       const order = FACES.map(([d], i) => [d.dot(f), i]).sort((a, b) => b[0] - a[0]), busy = s.faces.filter(x => x === 'wait').length;

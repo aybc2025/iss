@@ -1,15 +1,17 @@
 // The inside tour: where you can stand, how the rooms connect, and what there is to read. Text is [English, Hebrew].
 // Positions are metres in the station frame of the rendered rooms: -X forward, +Y up, +Z port.
+import { BUILT_STOPS, BUILT_POINTS } from './inside-built.js';
+
 export const STOPS = {
-  'unity-aft': { mod: 'unity', at: [1.8, 0, 3.38], look: 'patches', to: ['unity'], t: ['The dining room', 'חדר האוכל'], x: ['The whole crew meets here for meals. The food warmers and the water dispenser are in the wall.', 'כל הצוות נפגש כאן לארוחות. מחממי האוכל ומתקן המים נמצאים בתוך הקיר.'] },
-  unity: { mod: 'unity', at: [0, 0, 3.38], look: 'destiny-aft', to: ['unity-aft', 'destiny-aft', 'quest', 'tranquility-gym'], t: ['The crossroads', 'הצומת'], x: ['Every opening here leads to another part of the station. In weightlessness the ceiling is a doorway as good as any other.', 'כל פתח כאן מוביל לחלק אחר של התחנה. בלי משקל, גם התקרה היא דלת לכל דבר.'] },
+  'unity-aft': { mod: 'unity', at: [1.8, 0, 3.38], look: 'patches', to: ['unity', 'pma'], t: ['The dining room', 'חדר האוכל'], x: ['The whole crew meets here for meals. The food warmers and the water dispenser are in the wall.', 'כל הצוות נפגש כאן לארוחות. מחממי האוכל ומתקן המים נמצאים בתוך הקיר.'] },
+  unity: { mod: 'unity', at: [0, 0, 3.38], look: 'destiny-aft', to: ['unity-aft', 'destiny-aft', 'quest', 'tranquility-gym', 'cygnus'], t: ['The crossroads', 'הצומת'], x: ['Every opening here leads to another part of the station. In weightlessness the ceiling is a doorway as good as any other.', 'כל פתח כאן מוביל לחלק אחר של התחנה. בלי משקל, גם התקרה היא דלת לכל דבר.'] },
   quest: { mod: 'quest', at: [0, 0, .2], look: 'suits', to: ['unity', 'crewlock'], t: ['Getting dressed for space', 'מתלבשים לחלל'], x: ['Spacesuits are stored, checked and put on in this room. It takes hours of preparation before anyone goes out.', 'בחדר הזה מאחסנים את חליפות החלל, בודקים אותן ולובשים אותן. ההכנות לפני יציאה נמשכות שעות.'] },
   crewlock: { mod: 'quest', at: [0, .1, -2.6], look: 'outer', to: ['quest'], t: ['The last room before space', 'החדר האחרון לפני החלל'], x: ['Two people in suits just fit in here. The inner hatch closes, the air is pumped out, and then the outer hatch opens.', 'יש כאן מקום בדיוק לשני אנשים בחליפות. סוגרים את הפתח הפנימי, שואבים את האוויר, ורק אז פותחים את הפתח החיצוני.'] },
   'destiny-aft': { mod: 'destiny', at: [-3.2, 0, 3.38], look: 'destiny', to: ['unity', 'destiny'], t: ['Into the American laboratory', 'הכניסה למעבדה האמריקאית'], x: ['Equipment lines all four sides, because no side is really the floor. The lights are always overhead, so people can agree which way is up.', 'יש ציוד בכל ארבעת הצדדים, כי אף צד הוא לא באמת הרצפה. התאורה תמיד למעלה, כדי שכולם יסכימו איפה זה למעלה.'] },
   destiny: { mod: 'destiny', at: [-5.8, 0, 3.2], look: 'bike', to: ['destiny-aft', 'destiny-fwd'], t: ['The heart of Destiny', 'לב המעבדה'], x: ['This one room holds a robotics station, an exercise bike and a window in the floor.', 'בחדר אחד יש עמדה להפעלת הזרוע הרובוטית, אופני כושר וחלון ברצפה.'] },
   'destiny-fwd': { mod: 'destiny', at: [-9.1, 0, 3.38], look: 'cold', to: ['destiny', 'harmony-aft'], t: ['The experiment racks', 'ארונות הניסויים'], x: ['Each rack is about the size of a refrigerator, and can be swapped when the science changes.', 'כל ארון הוא בערך בגודל מקרר, ואפשר להחליף אותו כשמתחיל מחקר חדש.'] },
   'harmony-aft': { mod: 'harmony', at: [-12.25, 0, 3.38], look: 'cabins', to: ['destiny-fwd', 'harmony'], t: ['The bedrooms', 'חדרי השינה'], x: ['There are four cabins around you: left, right, floor and ceiling. Nobody minds sleeping on the ceiling here.', 'סביבכם ארבעה תאי שינה: מימין, משמאל, ברצפה ובתקרה. כאן לאף אחד לא אכפת לישון על התקרה.'] },
-  harmony: { mod: 'harmony', at: [-15.05, 0, 3.38], look: 'front', to: ['harmony-aft', 'columbus', 'kibo'], t: ['Between three laboratories', 'בין שלוש מעבדות'], x: ['Europe is on one side, Japan on the other and America behind you. Straight ahead is the front door.', 'אירופה מצד אחד, יפן מהצד השני ואמריקה מאחוריכם. ישר קדימה נמצאת הדלת הקדמית.'] },
+  harmony: { mod: 'harmony', at: [-15.05, 0, 3.38], look: 'front', to: ['harmony-aft', 'columbus', 'kibo', 'ida'], t: ['Between three laboratories', 'בין שלוש מעבדות'], x: ['Europe is on one side, Japan on the other and America behind you. Straight ahead is the front door.', 'אירופה מצד אחד, יפן מהצד השני ואמריקה מאחוריכם. ישר קדימה נמצאת הדלת הקדמית.'] },
   columbus: { mod: 'columbus', at: [-15.05, 0, -.4], look: 'veggie', to: ['harmony', 'columbus-end'], t: ['Into the European laboratory', 'הכניסה למעבדה האירופית'], x: ['Many of the experiments here study the crew themselves: their blood, muscles and balance.', 'הרבה מהניסויים כאן חוקרים את אנשי הצוות עצמם: הדם, השרירים ושיווי המשקל שלהם.'] },
   'columbus-end': { mod: 'columbus', at: [-15.05, 0, -2.9], look: 'columbus', to: ['columbus'], t: ['The far end of Columbus', 'הקצה של קולומבוס'], x: ['Look back along the module. You can see straight through Harmony and all the way down Kibo.', 'הסתכלו לאחור לאורך המודול. אפשר לראות דרך הרמוני עד לקצה השני של קיבו.'] },
   kibo: { mod: 'kibo', sky: 1, at: [-15.05, 0, 7.1], look: 'kibo-end', to: ['harmony', 'kibo-mid'], t: ['Into the Japanese laboratory', 'הכניסה למעבדה היפנית'], x: ['This is the largest room on the station, about 11 metres long.', 'זה החדר הגדול בתחנה, באורך של כ־11 מטרים.'] },
@@ -23,15 +25,19 @@ export const STOPS = {
   'leonardo-end': { mod: 'leonardo', at: [-6, 0, 9.8], look: 'leonardo', to: ['leonardo'], t: ['The back of the storeroom', 'קצה המחסן'], x: ['This room flew to the station and back seven times before it stayed for good.', 'החדר הזה טס לתחנה וחזר שבע פעמים לפני שנשאר בה לתמיד.'] },
   beam: { mod: 'beam', at: [3.6, 0, 9.8], look: 'soft', to: ['tranquility'], t: ['The inflatable room', 'החדר המתנפח'], x: ['The walls are fabric. This room was launched folded and filled with air in orbit.', 'הקירות עשויים בד. החדר שוגר כשהוא מקופל, ונופח באוויר במסלול.'] },
   bishop: { mod: 'bishop', at: [0, 0, 12.4], look: 'bell', to: ['tranquility'], t: ['The bell', 'הפעמון'], x: ['This is a door to space that comes off completely. The robotic arm lifts the whole room away.', 'זו דלת לחלל שמתנתקת כולה. הזרוע הרובוטית מרימה את החדר כולו מהתחנה.'] },
+  ...BUILT_STOPS,
 };
 // The order of the Next button
-export const ROUTE = ['cupola', 'tranquility', 'beam', 'leonardo', 'leonardo-end', 'bishop', 'tranquility-gym', 'unity-aft', 'unity', 'quest', 'crewlock', 'destiny-aft', 'destiny', 'destiny-fwd', 'harmony-aft', 'harmony', 'columbus', 'columbus-end', 'kibo', 'kibo-mid', 'kibo-end', 'kibo-store'];
+export const ROUTE = [
+  'cupola', 'tranquility', 'beam', 'leonardo', 'leonardo-end', 'bishop', 'tranquility-gym', 'unity', 'cygnus', 'unity-aft', 'pma',
+  'zarya-fwd', 'rassvet', 'zarya', 'zvezda-fwd', 'zvezda', 'zvezda-aft', 'progress', 'poisk', 'nauka', 'prichal', 'soyuz', 'soyuz-seats',
+  'quest', 'crewlock', 'destiny-aft', 'destiny', 'destiny-fwd', 'harmony-aft', 'harmony', 'ida', 'dragon',
+  'columbus', 'columbus-end', 'kibo', 'kibo-mid', 'kibo-end', 'kibo-store',
+];
 
 export const POINTS = {
   galley: { at: [1.88, .1, 4.43], in: ['unity-aft', 'unity'], t: ['The kitchen', 'המטבח'], x: ['Food comes dried or in sealed pouches. The crew add hot water or put a pouch in the warmer, then eat it before it floats away.', 'האוכל מגיע מיובש או בשקיות אטומות. מוסיפים מים חמים או מכניסים שקית למחמם, ואוכלים לפני שהאוכל מרחף משם.'] },
   patches: { at: [1.12, .31, 4.44], in: ['unity-aft', 'unity'], t: ['Mission patches', 'סמלי המשימות'], x: ['Crews leave the patch of their mission on the wall. The collection has grown for more than 20 years.', 'צוותים משאירים על הקיר את סמל המשימה שלהם. האוסף גדל כבר יותר מ־20 שנה.'] },
-  russia: { at: [2.87, .32, 3.38], in: ['unity-aft', 'unity'], t: ['The way to the Russian side', 'הדרך לצד הרוסי'], x: ['Zarya and Zvezda, the oldest part of the station, are behind this hatch. NASA\'s 3D model ends here, so this is as far as you can walk. Real photos show what is on the other side.', 'מאחורי הפתח הזה נמצאים זאריה וזבזדה, החלק הוותיק של התחנה. הדגם של נאס״א נגמר כאן, ולכן אי אפשר להמשיך ללכת. צילומים אמיתיים מראים מה יש בצד השני.'],
-    photos: true },
   suits: { at: [-1.08, .32, .2], in: ['quest'], t: ['Suit equipment', 'הציוד לחליפות'], x: ['The racks here charge the suits\' batteries and look after everything that keeps a person alive outside.', 'הארונות כאן טוענים את הסוללות של החליפות ומטפלים בכל מה ששומר על אדם בחיים בחוץ.'] },
   panel: { at: [0, -.75, -1.1], in: ['crewlock'], t: ['The connection panel', 'לוח החיבורים'], x: ['Until the last moment, hoses from this panel give the suits power, oxygen and cooling water. That saves the suits\' own supply for the spacewalk.', 'עד הרגע האחרון, צינורות מהלוח הזה מספקים לחליפות חשמל, חמצן ומי קירור. כך המלאי של החליפה נשמר ליציאה עצמה.'] },
   outer: { at: [0, -.78, -2.86], in: ['crewlock'], t: ['The hatch to space', 'הפתח לחלל'], x: ['On the other side there is no air, only a view of Earth. Astronauts leave through here facing down.', 'בצד השני אין אוויר, רק כדור הארץ מתחת. האסטרונאוטים יוצאים מכאן עם הפנים למטה.'] },
@@ -54,6 +60,7 @@ export const POINTS = {
   pmm: { at: [-4.95, 0, 8.68], in: ['leonardo', 'leonardo-end'], t: ['A former moving van', 'פעם משאית הובלות'], x: ['Leonardo used to ride in the space shuttle\'s cargo bay, taking supplies up and rubbish down.', 'לאונרדו נסע בתא המטען של מעבורת החלל, הביא ציוד לתחנה והחזיר אשפה.'] },
   soft: { at: [3.6, .26, 10.33], in: ['beam'], t: ['Fabric walls', 'קירות מבד'], x: ['Layers of tough fabric do the work of a metal shell. Sensors on the walls record hits from tiny meteoroids.', 'שכבות של בד חזק מחליפות מעטפת מתכת. חיישנים על הקירות מתעדים פגיעות של מטאורואידים זעירים.'] },
   bell: { at: [0, .32, 13.16], in: ['bishop'], t: ['No outer door', 'בלי דלת חיצונית'], x: ['The crew load it, close the hatch behind you and let the air out. Then the arm carries the open bell into space.', 'הצוות מעמיס את התא, סוגר את הפתח שמאחוריכם ומוציא את האוויר. אז הזרוע נושאת את הפעמון הפתוח לחלל.'] },
+  ...BUILT_POINTS,
 };
 
 // Plan of the rooms seen from above, forward at the top: [module, first stop, centre x, centre y, width, height] in metres
@@ -61,5 +68,13 @@ export const PLAN = [
   ['unity', 'unity', -3.38, .8, 4.2, 4.5], ['quest', 'quest', 1.35, 0, 5, 4.2], ['destiny', 'destiny', -3.38, -6.35, 4.2, 8.2], ['harmony', 'harmony', -3.38, -13.9, 4.2, 6],
   ['columbus', 'columbus', 1.75, -15.05, 5.8, 4.2], ['kibo', 'kibo', -10.7, -15.05, 10.2, 4.2], ['tranquility', 'tranquility', -8.6, 0, 6, 4.2],
   ['leonardo', 'leonardo', -9.8, -5.2, 4.2, 5.8], ['beam', 'beam', -9.8, 3.9, 3.4, 3.4], ['bishop', 'bishop', -12.55, 0, 1.6, 2.2],
+  ['pma', 'pma', -3.38, 3.75, 2, 1.2], ['zarya', 'zarya', -3.38, 7.4, 3.4, 5.9], ['zvezda', 'zvezda', -3.38, 14.4, 4.2, 7.7], ['progress95', 'progress', -3.38, 19.5, 2.6, 2.2],
 ];
 export const PLAN_OVER = [['cupola', 'cupola', -9.8, 0, 1.15], ['kibops', 'kibo-store', -13.13, -15.05, 1.35]];   // rooms below or above another
+// Rooms stacked below or above others, drawn beside them: [module, first stop, centre x, centre y, radius, x of the room they connect to]
+export const PLAN_SIDE = [
+  ['ida', 'ida', .1, -11.2, .95, -3.38], ['crew13', 'dragon', 2.9, -11.2, 1.5, .1], ['cygnus', 'cygnus', .9, 3.7, 1.4, -3.38], ['rassvet', 'rassvet', .9, 7.2, 1.4, -3.38],
+  ['poisk', 'poisk', -7.6, 11.8, 1.4, -3.38], ['nauka', 'nauka', .9, 11.8, 1.5, -3.38], ['prichal', 'prichal', 3.9, 11.8, 1.2, .9], ['soyuz', 'soyuz', 3.9, 14.9, 1.4, 3.9],
+];
+// The Russian side is drawn at about half its length, so the plan fits on a phone
+export const planY = x => (x < 3 ? x : 3.05 + (x - 3) * .55);
